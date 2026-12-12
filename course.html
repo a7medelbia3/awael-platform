@@ -107,21 +107,27 @@
   }).then(function (r) {
     if (!r) return;
     var c = r.c, t = r.t || {};
-    var unlocked = AW.isUnlocked(c.id) || Number(c.price || 0) === 0;
+    var unlocked = Number(c.price || 0) === 0;
     side.innerHTML = '' +
       '<div class="price" style="font-size:1.5rem">' + UI.money(c.price) + '</div>' +
       '<div class="small muted" style="margin-bottom:14px">اشتراك الكورس</div>' +
+      '<div id="unlockbox">' +
       (unlocked
-        ? '<div class="note ok">' + (Number(c.price || 0) === 0 && !AW.isUnlocked(c.id) ? 'كورس مجاني — مفتوح للجميع' : 'الكورس مفتوح على الجهاز ده ✓') + '</div>'
-        : '<div class="field"><label for="code">كود الاشتراك</label><input id="code" placeholder="مثال: A7K2M9QD" autocomplete="off" spellcheck="false"></div>' +
-          '<button class="btn btn-primary" id="redeem" style="width:100%">تفعيل الكود</button>' +
-          '<p class="small muted" style="margin-top:10px">الكود بيجي من المدرس أو من إدارة المنصة، وكل كود بيتفعّل مرة واحدة.</p>') +
+        ? '<div class="note ok">كورس مجاني — مفتوح للجميع</div>'
+        : '<div class="note ok hide" id="enrolled-ok">الكورس مفتوح على حسابك ✓</div>' +
+          '<div id="redeem-box">' +
+            '<div class="field"><label for="code">كود الاشتراك</label><input id="code" placeholder="مثال: A7K2M9QD" autocomplete="off" spellcheck="false"></div>' +
+            '<button class="btn btn-primary" id="redeem" style="width:100%">تفعيل الكود</button>' +
+            '<p class="small muted" style="margin-top:10px">الكود بيجي من المدرس، وكل كود بيتفعّل مرة واحدة، ويفضل مفتوح على حسابك من أي جهاز.</p>' +
+          '</div>') +
+      '</div>' +
       '<div id="msg" style="margin-top:10px"></div>' +
       (t.name ? '<a class="tbio" style="margin-top:16px" href="teacher.html?id=' + encodeURIComponent(t.id) + '">' +
         '<span class="tavatar">' + (t.photo ? '<img src="' + UI.esc(t.photo) + '" alt="">' : UI.esc(UI.initial(t.name))) + '</span>' +
         '<span>' + UI.esc(t.name) + (t.subject ? ' · ' + UI.esc(t.subject) : '') + '</span></a>' : '');
 
     var items = Array.isArray(c.lessons) ? c.lessons : [];
+    window.__LESSONS = items;
     if (!items.length) {
       lessons.innerHTML = '<div class="locked">المدرس لسه مضافش محتوى للكورس.</div>';
     } else if (unlocked) {
@@ -134,14 +140,12 @@
 
     var btn = document.getElementById('redeem');
     if (btn) btn.addEventListener('click', function () {
-      var code = document.getElementById('code').value;
+      var code = String(document.getElementById('code').value || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
       var msg = document.getElementById('msg');
+      if (!code) { msg.innerHTML = '<div class="note err">اكتب الكود الأول</div>'; return; }
+      if (!AUTH.user) { location.href = 'login.html?next=' + encodeURIComponent(location.pathname + location.search); return; }
       btn.disabled = true;
-      AW.redeemCode(code).then(function (cd) {
-        if (cd.courseId && cd.courseId !== c.id) {
-          throw new Error('الكود ده لكورس تاني');
-        }
-        AW.unlock(c.id, String(code).trim().toUpperCase());
+      AUTH.redeem(code, c.id).then(function () {
         UI.toast('تم تفعيل الكورس ✓');
         location.reload();
       }).catch(function (e) {
@@ -153,7 +157,48 @@
     main.innerHTML = '<div class="empty">تعذر تحميل الكورس.<br><span class="small">' + UI.esc(e.message) + '</span></div>';
     side.innerHTML = '';
   });
-})();
+
+  /* حالة الدخول والاشتراك: بتحمّل SDK بس لو المستخدم داخل بحساب */
+  var AUTH = { user: null, redeem: function () { return Promise.reject(new Error('مش متاح')); } };
+  import('https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js').then(function (appMod) {
+    return Promise.all([
+      import('https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js'),
+      import('https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js')
+    ]).then(function (mods) {
+      var cfg = window.AWAEL;
+      var app = appMod.initializeApp({ apiKey: cfg.apiKey, authDomain: cfg.authDomain, projectId: cfg.projectId, appId: cfg.appId });
+      var auth = mods[0].getAuth(app);
+      var db = mods[1].getFirestore(app);
+      return mods[0].onAuthStateChanged(auth, function (u) {
+        AUTH.user = u;
+        if (!u) return;
+        AUTH.redeem = function (code, courseId) {
+          var codeRef = mods[1].doc(db, 'codes', code);
+          return mods[1].runTransaction(db, function (tx) {
+            return tx.get(codeRef).then(function (snap) {
+              if (!snap.exists()) throw new Error('الكود غير موجود');
+              var cd = snap.data();
+              if (cd.used) throw new Error('هذا الكود مستخدم بالفعل');
+              if (cd.courseId !== courseId) throw new Error('الكود ده لكورس تاني');
+              tx.update(codeRef, { used: true, usedAt: mods[1].serverTimestamp(), usedBy: u.uid });
+              tx.set(mods[1].doc(db, 'enrollments', u.uid + '_' + courseId), { uid: u.uid, courseId: courseId, code: code, createdAt: mods[1].serverTimestamp() });
+            });
+          });
+        };
+        var id = UI.qs('id');
+        if (!id) return;
+        mods[1].getDoc(mods[1].doc(db, 'enrollments', u.uid + '_' + id)).then(function (sn) {
+          if (!sn.exists()) return;
+          var okEl = document.getElementById('enrolled-ok');
+          var rb = document.getElementById('redeem-box');
+          if (okEl) okEl.classList.remove('hide');
+          if (rb) rb.classList.add('hide');
+          lessons.innerHTML = '<ul class="list">' + (Array.isArray(window.__LESSONS) ? window.__LESSONS : []).map(function (l, i) { return lessonHtml(l, i, true); }).join('') + '</ul>';
+          checkYoutube();
+        }).catch(function () {});
+      });
+    });
+  }).catch(function () {});
 </script>
 </body>
 </html>
