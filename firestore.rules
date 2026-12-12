@@ -45,6 +45,14 @@ service cloud.firestore {
       );
     }
 
+    // أغلفة الكورسات: قراءة عامة، وكتابة للأدمن أو صاحب الكورس
+    match /covers/{id} {
+      allow read: if true;
+      allow write: if isAdmin() || (signedIn() &&
+        exists(/databases/$(database)/documents/courses/$(id)) &&
+        get(/databases/$(database)/documents/courses/$(id)).data.ownerUid == request.auth.uid);
+    }
+
     // المستخدمون: كل واحد بيقرأ نفسه، والأدمن بيشوف الكل
     match /users/{uid} {
       allow get: if signedIn() && (request.auth.uid == uid || isAdmin());
