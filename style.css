@@ -232,3 +232,41 @@ input,select,textarea{font-family:inherit;font-size:1rem}
 .sec-head h2{font-size:1.25rem}
 .sec-head::before{content:"";width:18px;height:3px;border-radius:2px;background:var(--sand);flex:0 0 auto;transform:translateY(-6px)}
 .sec-head p{margin:0}
+
+/* ===== أيقونات ===== */
+.ic{width:1.05em;height:1.05em;flex:0 0 auto;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.16em;opacity:.92}
+.head-nav a,.head-nav button,.btn,.stage-btn,.dash-tab,.card .price,.card .tname,.card .stage-tag,.field label,.crumb a,.tcard .small{display:inline-flex;align-items:center;gap:7px}
+.sec-head h2{display:inline-flex;align-items:center;gap:8px}
+.sec-head h2 .ic{color:var(--brand-2);width:1.15em;height:1.15em}
+.steps li b{display:flex;align-items:center;gap:8px}
+.steps li b .ic{color:var(--brand-2)}
+.note,.vmsg{display:flex;align-items:flex-start;gap:8px}
+.note .ic,.vmsg .ic{margin-top:1px}
+.tag{display:inline-flex;align-items:center;gap:5px}
+.code{display:inline-flex;align-items:center;gap:6px}
+.lrow{gap:10px}
+.head-nav a .ic,.head-nav button .ic,.btn .ic{opacity:1}
+.brand-mark .ic{width:20px;height:20px;stroke-width:2.1;vertical-align:0}
+.brand-mark .ic circle{fill:var(--sand);stroke:none}
+.searchbar{position:relative}
+.searchbar .ic{position:absolute;inset-inline-start:14px;top:50%;transform:translateY(-50%);width:18px;height:18px;color:var(--muted);pointer-events:none;opacity:.8}
+.searchbar input{padding-inline-start:44px}
+.empty .ic{display:block;width:32px;height:32px;margin:0 auto 10px;opacity:.42;stroke-width:1.5}
+.card .price{gap:5px}
+.card .price small{gap:4px}
+.card .stage-tag .ic,.card .tname .ic{width:.95em;height:.95em;opacity:.75}
+.tcard .small.muted{gap:0}
+.tcard .small .ic{width:18px;height:18px;opacity:.45}
+.foot .wrap{display:flex;align-items:center;justify-content:center;gap:8px}
+.foot .ic{width:16px;height:16px;opacity:.6}
+.banner-line{gap:8px}
+.banner-line .ic{opacity:.7;width:.95em;height:.95em}
+@media(max-width:430px){
+  .head-in{gap:8px}
+  .brand{font-size:.95rem;gap:7px}
+  .brand-mark{width:30px;height:30px}
+  .brand-mark .ic{width:18px;height:18px}
+  .head-nav{gap:0}
+  .head-nav a,.head-nav button{font-size:.8rem;padding:6px 6px;gap:5px}
+  .head-nav .ic{width:15px;height:15px}
+}
