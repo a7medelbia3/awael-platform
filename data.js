@@ -135,7 +135,7 @@
   function getBanner(key) {
     if (!key) return Promise.resolve(null);
     if (bannerCache[key] !== undefined) return Promise.resolve(bannerCache[key]);
-    return getDoc('banners', key).then(function (d) {
+    return getDoc('covers', 'banner-' + key).then(function (d) {
       var v = d && d.data ? d.data : null;
       bannerCache[key] = v;
       return v;
