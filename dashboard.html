@@ -113,7 +113,7 @@ async function viewBanners() {
 
   for (const [k] of BANNER_KEYS) {
     try {
-      const snap = await getDoc(doc(db, 'banners', k));
+      const snap = await getDoc(doc(db, 'covers', 'banner-' + k));
       if (snap.exists() && snap.data().data) paintBanner(k, snap.data().data, true);
     } catch (e) {}
   }
@@ -143,7 +143,7 @@ async function viewBanners() {
       const msg = document.getElementById('bn-msg-' + k);
       btn.disabled = true; msg.textContent = 'بيتم الحفظ...';
       try {
-        await setDoc(doc(db, 'banners', k), { data: out.data, w: out.w, h: out.h, bytes: out.bytes, updatedAt: serverTimestamp() });
+        await setDoc(doc(db, 'covers', 'banner-' + k), { data: out.data, w: out.w, h: out.h, bytes: out.bytes, updatedAt: serverTimestamp() });
         PENDING_BANNER[k] = null;
         paintBanner(k, out.data, true);
         msg.textContent = 'اتحفظ. البانر ظاهر على المنصة دلوقتي.';
@@ -161,7 +161,7 @@ async function viewBanners() {
       const msg = document.getElementById('bn-msg-' + k);
       btn.disabled = true; msg.textContent = 'بيتم الحذف...';
       try {
-        await deleteDoc(doc(db, 'banners', k));
+        await deleteDoc(doc(db, 'covers', 'banner-' + k));
         PENDING_BANNER[k] = null;
         paintBanner(k, '', false);
         const s = list.querySelector('[data-bnsave="' + k + '"]');
