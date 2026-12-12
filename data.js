@@ -117,7 +117,35 @@
   }
   function isUnlocked(courseId) { return unlockedCodes().indexOf(courseId) >= 0; }
 
+  /* الأغلفة المخزنة في قاعدة البيانات (صورة مضغوطة) */
+  var coverCache = {};
+  function getCover(courseId) {
+    if (!courseId) return Promise.resolve(null);
+    if (coverCache[courseId] !== undefined) return Promise.resolve(coverCache[courseId]);
+    return getDoc('covers', courseId).then(function (d) {
+      var v = d && d.data ? d.data : null;
+      coverCache[courseId] = v;
+      return v;
+    }).catch(function () { return null; });
+  }
+
+  /* استخراج معرف الفيديو من روابط يوتيوب أو درايف بأشكالها المعتادة */
+  function videoInfo(url) {
+    var u = String(url || '').trim();
+    if (!u) return null;
+    var yt = null;
+    var m = u.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/|v\/))([A-Za-z0-9_-]{6,})/i);
+    if (m) yt = m[1];
+    else if (/^[A-Za-z0-9_-]{11}$/.test(u)) yt = u;
+    if (yt) return { type: 'youtube', id: yt };
+    var d = u.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?id=)([A-Za-z0-9_-]{10,})/i) ||
+            u.match(/docs\.google\.com\/[a-z]+\/d\/([A-Za-z0-9_-]{10,})/i);
+    if (d) return { type: 'drive', id: d[1] };
+    return { type: 'link' };
+  }
+
   window.AW = {
+    getCover: getCover, videoInfo: videoInfo,
     cfg: cfg, base: base, listCol: listCol, runQuery: runQuery, getDoc: getDoc,
     redeemCode: redeemCode, unlock: unlock, isUnlocked: isUnlocked, unlockedCodes: unlockedCodes,
     cacheGet: cacheGet, cacheSet: cacheSet
