@@ -47,6 +47,19 @@ service cloud.firestore {
       );
     }
 
+    match /teacherCodes/{code} {
+      allow get: if true;
+      allow list: if isAdmin();
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin() || (
+        signedIn() &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['used', 'usedAt', 'usedBy']) &&
+        request.resource.data.used == true &&
+        resource.data.used == false &&
+        request.resource.data.usedBy == request.auth.uid
+      );
+    }
+
     // الاشتراكات: الطالب بيقرأ اشتراكاته، والتفعيل بيمر من معاملة على الكود
     match /enrollments/{id} {
       allow read: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
@@ -73,8 +86,13 @@ service cloud.firestore {
     match /users/{uid} {
       allow get: if signedIn() && (request.auth.uid == uid || isAdmin());
       allow list: if isAdmin();
-      allow create: if signedIn() && request.auth.uid == uid &&
-        request.resource.data.role in ['teacher', 'student'];
+      allow create: if signedIn() && request.auth.uid == uid && (
+        request.resource.data.role == 'student' ||
+        (request.resource.data.role == 'teacher' &&
+         request.resource.data.tcode is string &&
+         getAfter(/databases/$(database)/documents/teacherCodes/$(request.resource.data.tcode)).data.used == true &&
+         getAfter(/databases/$(database)/documents/teacherCodes/$(request.resource.data.tcode)).data.usedBy == request.auth.uid)
+      );
       allow update: if isAdmin() ||
         (signedIn() && request.auth.uid == uid &&
          request.resource.data.role == resource.data.role);
