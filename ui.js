@@ -32,7 +32,7 @@
   function courseCard(c, teacher) {
     var t = teacher || {};
     var cover = coverInner(c, t);
-    var tname = t.name ? '<span class="tname">' + esc(t.name) + '</span>' : '';
+    var tname = t.name ? '<a class="tname" href="teacher.html?id=' + encodeURIComponent(t.id) + '">' + esc(t.name) + '</a>' : '';
     return '' +
       '<article class="card">' +
         '<a class="cover" href="course.html?id=' + encodeURIComponent(c.id) + '"' + (c.cover ? '' : ' data-cover="' + esc(c.id) + '"') + '>' + cover +
