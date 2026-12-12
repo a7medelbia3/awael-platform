@@ -67,6 +67,7 @@ onAuthStateChanged(auth, async (u) => {
   let ud = null;
   try { const snap = await getDoc(doc(db, 'users', u.uid)); ud = snap.exists() ? snap.data() : null; } catch (e) {}
   ME.role = (ud && ud.role) || 'teacher';
+  if (ME.role === 'student') { location.replace('student.html'); return; }
   ME.name = (ud && ud.name) || '';
   document.getElementById('role-tag').textContent = ME.role === 'admin' ? 'إدارة المنصة' : 'مدرس';
   buildTabs();
