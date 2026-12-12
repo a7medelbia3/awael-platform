@@ -39,10 +39,20 @@ service cloud.firestore {
       allow list: if isAdmin();
       allow create, delete: if isAdmin();
       allow update: if isAdmin() || (
-        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['used', 'usedAt']) &&
+        signedIn() &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['used', 'usedAt', 'usedBy']) &&
         request.resource.data.used == true &&
-        resource.data.used == false
+        resource.data.used == false &&
+        request.resource.data.usedBy == request.auth.uid
       );
+    }
+
+    // الاشتراكات: الطالب بيقرأ اشتراكاته، والتفعيل بيمر من معاملة على الكود
+    match /enrollments/{id} {
+      allow read: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
+      allow list: if isAdmin() || (signedIn() && request.query.limit <= 200);
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid;
+      allow delete: if isAdmin();
     }
 
     // أغلفة الكورسات: قراءة عامة، وكتابة للأدمن أو صاحب الكورس
@@ -58,7 +68,7 @@ service cloud.firestore {
       allow get: if signedIn() && (request.auth.uid == uid || isAdmin());
       allow list: if isAdmin();
       allow create: if signedIn() && request.auth.uid == uid &&
-        request.resource.data.role == 'teacher';
+        request.resource.data.role in ['teacher', 'student'];
       allow update: if isAdmin() ||
         (signedIn() && request.auth.uid == uid &&
          request.resource.data.role == resource.data.role);
