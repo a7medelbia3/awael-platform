@@ -14,10 +14,19 @@
   function initial(name) { return (String(name || 'أ').trim()[0] || 'أ'); }
   function qs(k) { return new URLSearchParams(location.search).get(k); }
 
+  var DEFAULT_COVER = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360">' +
+    '<rect width="640" height="360" fill="#12463a"/>' +
+    '<g fill="none" stroke="#f7f6f1" stroke-width="1.2" opacity="0.22">' +
+    '<circle cx="520" cy="70" r="70"/><circle cx="520" cy="70" r="110"/><circle cx="520" cy="70" r="150"/></g>' +
+    '<path d="M74 268V196a46 46 0 0 1 92 0v72" fill="none" stroke="#f7f6f1" stroke-width="12" stroke-linecap="round"/>' +
+    '<circle cx="120" cy="220" r="11" fill="#c8a463"/>' +
+    '<rect x="74" y="284" width="92" height="8" rx="4" fill="#f7f6f1" opacity="0.85"/>' +
+    '</svg>');
+
   function coverInner(c, teacher) {
-    var t = teacher || {};
     if (c.cover) return '<img src="' + esc(c.cover) + '" alt="" loading="lazy" onerror="this.remove()">';
-    return '<div class="cover-fallback" style="position:absolute;inset:0;display:grid;place-items:center">' + esc(initial(t.name || c.title)) + '</div>';
+    return '<img src="' + DEFAULT_COVER + '" alt="" aria-hidden="true">';
   }
 
   function courseCard(c, teacher) {
