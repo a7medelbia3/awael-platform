@@ -43,6 +43,7 @@
   document.title = 'المدرس — منصة الأوائل';
   Promise.all([AW.getDoc('teachers', id), AW.runQuery('courses', [['status', 'published']])]).then(function (res) {
     var t = res[0];
+    document.body.classList.add('tone-' + UI.toneFor(t.subject || ''));
     if (!t) { panel.innerHTML = '<div class="empty">المدرس غير موجود.</div>'; return; }
     document.title = t.name + ' — منصة الأوائل';
     document.getElementById('crumb-name').textContent = t.name;
