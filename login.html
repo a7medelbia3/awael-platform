@@ -8,6 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600&family=Zain:wght@700&display=swap" rel="stylesheet">
+<link rel="apple-touch-icon" href="brand/app-icon-180.png">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -59,9 +60,10 @@
       <div class="field"><label for="t-name">اسم المدرس زي ما هيظهر للطلبة</label><input id="t-name" placeholder="مثال: مستر محمد علي" required></div>
       <div class="field"><label for="t-subject">المادة</label><input id="t-subject" placeholder="مثال: رياضيات"></div>
       <div class="field"><label for="t-email">البريد الإلكتروني</label><input id="t-email" type="email" autocomplete="username" dir="ltr" required></div>
+      <div class="field"><label for="t-code">كود المدرس (بتاخده من إدارة المنصة)</label><input id="t-code" placeholder="ABCD1234" dir="ltr" required style="text-transform:uppercase"></div>
       <div class="field"><label for="t-pass">كلمة السر (6 حروف على الأقل)</label><input id="t-pass" type="password" autocomplete="new-password" dir="ltr" required></div>
       <button class="btn btn-sand" type="submit" style="width:100%">إنشاء حساب مدرس</button>
-      <p class="small muted" style="margin-top:10px">الحساب بيتفتح فورًا، وبعدها بتضيف بياناتك وكورساتك من لوحة التحكم.</p>
+      <p class="small muted" style="margin-top:10px">فتح حساب المدرس بكود بس. لو معندكش كود، اطلبه من إدارة المنصة.</p>
     </form>
   </section>
 </main>
@@ -74,7 +76,7 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js';
 import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, onAuthStateChanged }
   from 'https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js';
-import { getFirestore, doc, getDoc, setDoc, serverTimestamp }
+import { getFirestore, doc, getDoc, setDoc, writeBatch, serverTimestamp }
   from 'https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js';
 
 const cfg = window.AWAEL;
@@ -152,13 +154,21 @@ document.getElementById('teacher-signup').addEventListener('submit', async (e) =
   const subject = document.getElementById('t-subject').value.trim();
   const email = document.getElementById('t-email').value.trim();
   const pass = document.getElementById('t-pass').value;
+  const code = (document.getElementById('t-code').value || '').trim().toUpperCase();
+  if (!code) { say('اكتب كود المدرس'); return; }
   if (pass.length < 6) { say('كلمة السر لازم 6 حروف على الأقل'); return; }
   btn.disabled = true; msg.innerHTML = '';
   try {
+    const csnap = await getDoc(doc(db, 'teacherCodes', code));
+    if (!csnap.exists()) { btn.disabled = false; say('الكود ده مش موجود. راجع الكود مع الإدارة.'); return; }
+    if (csnap.data().used === true) { btn.disabled = false; say('الكود ده مستخدم قبل كده. اطلب كود جديد من الإدارة.'); return; }
     const cred = await createUserWithEmailAndPassword(auth, email, pass);
     const uid = cred.user.uid;
-    await setDoc(doc(db, 'users', uid), { role: 'teacher', name, email, createdAt: serverTimestamp() });
-    await setDoc(doc(db, 'teachers', uid), { name, subject, bio: '', photo: '', whatsapp: '', ownerUid: uid, createdAt: serverTimestamp() });
+    const batch = writeBatch(db);
+    batch.set(doc(db, 'users', uid), { role: 'teacher', name, email, tcode: code, createdAt: serverTimestamp() });
+    batch.set(doc(db, 'teachers', uid), { name, subject, bio: '', photo: '', whatsapp: '', ownerUid: uid, createdAt: serverTimestamp() });
+    batch.update(doc(db, 'teacherCodes', code), { used: true, usedBy: uid, usedAt: serverTimestamp() });
+    await batch.commit();
   } catch (err) {
     btn.disabled = false;
     const m = { 'auth/email-already-in-use': 'البريد ده مستخدم بالفعل', 'auth/weak-password': 'كلمة السر ضعيفة', 'auth/invalid-email': 'البريد غير صحيح' };
