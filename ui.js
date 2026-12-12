@@ -14,15 +14,19 @@
   function initial(name) { return (String(name || 'أ').trim()[0] || 'أ'); }
   function qs(k) { return new URLSearchParams(location.search).get(k); }
 
+  function coverInner(c, teacher) {
+    var t = teacher || {};
+    if (c.cover) return '<img src="' + esc(c.cover) + '" alt="" loading="lazy" onerror="this.remove()">';
+    return '<div class="cover-fallback" style="position:absolute;inset:0;display:grid;place-items:center">' + esc(initial(t.name || c.title)) + '</div>';
+  }
+
   function courseCard(c, teacher) {
     var t = teacher || {};
-    var cover = c.cover
-      ? '<img src="' + esc(c.cover) + '" alt="" loading="lazy" onerror="this.remove()">'
-      : '<div class="cover-fallback" style="position:absolute;inset:0;display:grid;place-items:center">' + esc(initial(t.name || c.title)) + '</div>';
+    var cover = coverInner(c, t);
     var tname = t.name ? '<span class="tname">' + esc(t.name) + '</span>' : '';
     return '' +
       '<article class="card">' +
-        '<a class="cover" href="course.html?id=' + encodeURIComponent(c.id) + '">' + cover +
+        '<a class="cover" href="course.html?id=' + encodeURIComponent(c.id) + '"' + (c.cover ? '' : ' data-cover="' + esc(c.id) + '"') + '>' + cover +
           (c.stage ? '<span class="stage-tag">' + esc(c.stage) + (c.grade ? ' · ' + esc(c.grade) : '') + '</span>' : '') +
         '</a>' +
         '<div class="card-body">' +
@@ -49,5 +53,24 @@
     el._t = setTimeout(function () { el.classList.remove('show'); }, ms || 2600);
   }
 
-  window.UI = { esc: esc, money: money, initial: initial, qs: qs, courseCard: courseCard, toast: toast };
+  /* يجيب أغلفة الكورسات المخزنة في قاعدة البيانات ويحطها مكان العنصر الاحتياطي */
+  function loadCovers(scope) {
+    var els = (scope || document).querySelectorAll('[data-cover]');
+    Array.prototype.forEach.call(els, function (el) {
+      var id = el.getAttribute('data-cover');
+      if (!id || el.getAttribute('data-loaded')) return;
+      el.setAttribute('data-loaded', '1');
+      AW.getCover(id).then(function (data) {
+        if (!data) return;
+        var img = document.createElement('img');
+        img.alt = '';
+        img.loading = 'lazy';
+        img.src = data;
+        el.innerHTML = '';
+        el.appendChild(img);
+      }).catch(function () {});
+    });
+  }
+
+  window.UI = { esc: esc, money: money, initial: initial, qs: qs, courseCard: courseCard, toast: toast, loadCovers: loadCovers, coverInner: coverInner };
 })();
