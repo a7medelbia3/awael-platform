@@ -16,32 +16,86 @@
   <div class="wrap head-in">
     <a class="brand" href="index.html"><span class="brand-mark">أ</span> منصة الأوائل</a>
     <nav class="head-nav">
+      <a href="#courses">الكورسات</a>
+      <a href="#how">كيف تبدأ</a>
       <a href="login.html">دخول المدرسين</a>
     </nav>
   </div>
+  <div class="ticker" id="ticker" aria-live="off">
+    <div class="wrap ticker-in">
+      <span class="ticker-dot"></span>
+      <span class="ticker-text" id="ticker-text">الاشتراك بكود من المدرس — كل كود بيتفعّل مرة واحدة</span>
+    </div>
+  </div>
 </header>
 
-<main class="wrap">
-  <section class="hero">
-    <span class="kicker">كل المراحل في مكان واحد</span>
-    <h1>كورسات المعلمين، مرتبة على مراحل الدراسة</h1>
-    <p>اختار المرحلة، افتح كورس المدرس اللي تحبه، واشترك بكود اشتراك. المنصة بتجمع معلمين من كل المواد.</p>
+<main>
+  <section class="hero wrap">
+    <div class="hero-copy reveal">
+      <span class="kicker">لكل المراحل · من الابتدائي للثانوي</span>
+      <h1>اختار مدرسك، وابدأ المذاكرة</h1>
+      <p>المنصة بتجمع كورسات معلمين من كل المواد والمراحل في مكان واحد. تفتح كورس، تشوف محتواه، وتفعّله بكود اشتراك من المدرس.</p>
+      <div class="hero-cta">
+        <a class="btn btn-primary" href="#courses">شوف الكورسات</a>
+        <a class="btn btn-ghost" href="#how">إزاي أبدأ؟</a>
+      </div>
+      <ul class="hero-facts">
+        <li>كل المراحل</li>
+        <li>مدرسين من كل المواد</li>
+        <li>اشتراك بكود</li>
+      </ul>
+    </div>
+    <div class="hero-side reveal">
+      <div class="hero-card">
+        <div class="hero-card-top">الكورس بيتفتح بكود</div>
+        <ol class="mini-steps">
+          <li>اختار المرحلة والصف</li>
+          <li>افتح كورس المدرس</li>
+          <li>فعّل الكود وابدأ</li>
+        </ol>
+      </div>
+    </div>
   </section>
 
-  <div class="stages" role="tablist" aria-label="المراحل">
-    <button class="stage-btn" role="tab" data-stage="" aria-selected="true">كل المراحل</button>
-    <button class="stage-btn" role="tab" data-stage="ابتدائي" aria-selected="false">ابتدائي</button>
-    <button class="stage-btn" role="tab" data-stage="إعدادي" aria-selected="false">إعدادي</button>
-    <button class="stage-btn" role="tab" data-stage="ثانوي" aria-selected="false">ثانوي</button>
-  </div>
+  <section class="wrap" id="courses">
+    <div class="sec-head">
+      <h2>اختار مرحلتك وصفّك</h2>
+      <p class="small muted">الكورسات مرتبة على المرحلة، وبعدها الصف، وبعدها المادة.</p>
+    </div>
 
-  <div class="stages hide" id="subjects" aria-label="المواد"></div>
+    <div class="stages" role="tablist" aria-label="المراحل" id="stagebar">
+      <button class="stage-btn" role="tab" data-stage="" aria-selected="true">كل المراحل</button>
+      <button class="stage-btn" role="tab" data-stage="ابتدائي" aria-selected="false">ابتدائي</button>
+      <button class="stage-btn" role="tab" data-stage="إعدادي" aria-selected="false">إعدادي</button>
+      <button class="stage-btn" role="tab" data-stage="ثانوي" aria-selected="false">ثانوي</button>
+    </div>
 
-  <div class="grid" id="grid" aria-live="polite"></div>
+    <div class="stages hide" id="grades" aria-label="الصفوف"></div>
+    <div class="stages hide" id="subjects" aria-label="المواد"></div>
 
-  <section id="teachers-sec" class="hide" style="padding-bottom:44px">
-    <h2>المدرسون على المنصة</h2>
-    <p class="small muted" style="margin-top:4px">كل مدرس عنده صفحة فيها كورساته ومراحله.</p>
+    <div class="searchbar">
+      <input id="q" type="search" placeholder="ابحث باسم المادة أو المدرس أو الكورس" aria-label="بحث">
+    </div>
+
+    <div class="grid" id="grid" aria-live="polite"></div>
+  </section>
+
+  <section class="wrap how" id="how">
+    <div class="sec-head">
+      <h2>إزاي تبدأ في ٣ خطوات</h2>
+    </div>
+    <ol class="steps">
+      <li class="reveal"><span class="step-n">١</span><b>اختار مرحلتك وصفّك</b><span>هتلاقي كورسات المدرسين مرتبة على المرحلة والصف والمادة.</span></li>
+      <li class="reveal"><span class="step-n">٢</span><b>افتح كورس المدرس</b><span>شوف وصف الكورس والسعر وعدد الدروس، وصفحة المدرس وكل كورساته.</span></li>
+      <li class="reveal"><span class="step-n">٣</span><b>فعّل الكود</b><span>الكود بيجي من المدرس، وبيتفعّل مرة واحدة، وبيفتح محتوى الكورس على جهازك.</span></li>
+    </ol>
+  </section>
+
+  <section class="wrap" id="teachers-sec" style="padding-bottom:44px">
+    <div class="sec-head">
+      <h2>المدرسون على المنصة</h2>
+      <p class="small muted">كل مدرس عنده صفحة فيها كورساته ومراحله.</p>
+    </div>
     <div class="tgrid" id="tgrid"></div>
   </section>
 </main>
