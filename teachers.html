@@ -9,6 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600&family=Zain:wght@700&display=swap" rel="stylesheet">
+<link rel="apple-touch-icon" href="brand/app-icon-180.png">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -62,7 +63,7 @@
       return '<a class="tcard" href="teacher.html?id=' + encodeURIComponent(t.id) + '">' +
         '<span class="tavatar">' + (t.photo ? '<img src="' + UI.esc(t.photo) + '" alt="">' : UI.esc(UI.initial(t.name))) + '</span>' +
         '<span style="flex:1;min-width:0"><b>' + UI.esc(t.name) + '</b>' +
-          '<span>' + UI.esc(t.subject || 'مدرس') + ' · ' + mine.length + ' كورس' +
+          '<span>' + UI.esc(t.subject || 'مدرس') + ' · ' + (mine.length ? mine.length + ' كورس' : 'لسه مفيش كورسات منشورة') +
           (st.length ? ' · ' + UI.esc(st.join(' / ')) : '') + '</span></span>' +
         '<span class="small muted">‹</span></a>';
     }).join('');
@@ -82,10 +83,6 @@
     .then(function (res) {
       all.teachers = res[0];
       all.courses = res[1];
-      var active = all.teachers.filter(function (t) {
-        return all.courses.some(function (c) { return c.teacherId === t.id; });
-      });
-      all.teachers = active.length ? active : all.teachers;
       render(all.teachers);
     })
     .catch(function () {
