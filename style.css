@@ -211,3 +211,24 @@ input,select,textarea{font-family:inherit;font-size:1rem}
   .card,.tcard,.btn,.stage-btn{transition:none}
   .ticker-text{transition:none}
 }
+
+/* ---------- hero banner ---------- */
+.banner{padding:18px 16px 6px}
+.banner-in{position:relative;overflow:hidden;background:var(--brand);border-radius:20px;padding:34px 22px 30px;text-align:center;box-shadow:0 10px 30px rgba(18,70,58,.18)}
+@media(min-width:860px){.banner-in{padding:56px 40px 50px}}
+.banner-rings{position:absolute;top:-40px;inset-inline-end:-60px;width:260px;height:260px;opacity:.9}
+@media(min-width:860px){.banner-rings{width:380px;height:380px;top:-70px;inset-inline-end:-40px}}
+.banner-mark{width:52px;height:52px;margin:0 auto 10px;position:relative;z-index:1}
+@media(min-width:860px){.banner-mark{width:64px;height:64px}}
+.banner-mark svg{width:100%;height:100%;display:block}
+.banner-title{position:relative;z-index:1;color:#f7f6f1;font-family:var(--font-head);font-weight:700;font-size:clamp(2rem,7vw,3.6rem);line-height:1.1}
+.banner-line{position:relative;z-index:1;color:#e7e3d6;margin:10px auto 0;max-width:46ch;font-size:clamp(.92rem,2.6vw,1.1rem)}
+.banner-cta{position:relative;z-index:1;display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:20px}
+.banner-ghost{background:transparent;border-color:rgba(247,246,241,.35);color:#f7f6f1}
+.banner-ghost:hover{background:rgba(247,246,241,.08)}
+
+/* ---------- quiet section bands ---------- */
+.sec-head{display:flex;align-items:baseline;gap:10px;padding:14px 0 2px}
+.sec-head h2{font-size:1.25rem}
+.sec-head::before{content:"";width:18px;height:3px;border-radius:2px;background:var(--sand);flex:0 0 auto;transform:translateY(-6px)}
+.sec-head p{margin:0}
