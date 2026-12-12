@@ -12,6 +12,18 @@
     return (num % 1 === 0 ? num : num.toFixed(2)) + ' ' + cur;
   }
   function initial(name) { return (String(name || 'أ').trim()[0] || 'أ'); }
+  var TONES = ['teal', 'indigo', 'red', 'gold', 'plum'];
+  function toneFor(text) {
+    var s = String(text || '').trim();
+    if (!s) return 'green';
+    if (/ابتدائي/.test(s)) return 'teal';
+    if (/إعدادي|اعدادي/.test(s)) return 'gold';
+    if (/ثانوي/.test(s)) return 'indigo';
+    var h = 0;
+    for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 997;
+    return TONES[h % TONES.length];
+  }
+
   function qs(k) { return new URLSearchParams(location.search).get(k); }
 
   var DEFAULT_COVER = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(
@@ -34,7 +46,7 @@
     var cover = coverInner(c, t);
     var tname = t.name ? '<a class="tname" href="teacher.html?id=' + encodeURIComponent(t.id) + '">' + esc(t.name) + '</a>' : '';
     return '' +
-      '<article class="card">' +
+      '<article class="card tone-' + toneFor(c.stage) + '">' +
         '<a class="cover" href="course.html?id=' + encodeURIComponent(c.id) + '"' + (c.cover ? '' : ' data-cover="' + esc(c.id) + '"') + '>' + cover +
           (c.stage ? '<span class="stage-tag">' + esc(c.stage) + (c.grade ? ' · ' + esc(c.grade) : '') + '</span>' : '') +
         '</a>' +
@@ -81,5 +93,5 @@
     });
   }
 
-  window.UI = { esc: esc, money: money, initial: initial, qs: qs, courseCard: courseCard, toast: toast, loadCovers: loadCovers, coverInner: coverInner };
+  window.UI = { esc: esc, toneFor: toneFor, money: money, initial: initial, qs: qs, courseCard: courseCard, toast: toast, loadCovers: loadCovers, coverInner: coverInner };
 })();
