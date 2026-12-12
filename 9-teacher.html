@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>المدرس — منصة الأوائل</title>
+<meta name="theme-color" content="#12463a">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600&family=Zain:wght@700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="site-head">
+  <div class="wrap head-in">
+    <a class="brand" href="index.html"><span class="brand-mark">أ</span> منصة الأوائل</a>
+    <nav class="head-nav"><a href="login.html">دخول المدرسين</a></nav>
+  </div>
+</header>
+
+<main class="wrap page">
+  <div class="crumb"><a href="index.html">الرئيسية</a> <span>/</span> <span id="crumb-name">المدرس</span></div>
+  <section class="panel" id="tpanel">
+    <div class="skeleton" style="height:80px"></div>
+  </section>
+  <h2 style="margin:22px 0 4px">كورسات المدرس</h2>
+  <div class="grid" id="grid"></div>
+</main>
+
+<footer class="foot"><div class="wrap">منصة الأوائل</div></footer>
+
+<script src="icons.js"></script>
+<script src="config.js"></script>
+<script src="data.js"></script>
+<script src="ui.js"></script>
+<script>
+(function () {
+  var id = UI.qs('id');
+  var panel = document.getElementById('tpanel');
+  var grid = document.getElementById('grid');
+  if (!id) { panel.innerHTML = '<div class="empty">مفيش مدرس محدد.</div>'; return; }
+  document.title = 'المدرس — منصة الأوائل';
+  Promise.all([AW.getDoc('teachers', id), AW.runQuery('courses', [['status', 'published']])]).then(function (res) {
+    var t = res[0];
+    if (!t) { panel.innerHTML = '<div class="empty">المدرس غير موجود.</div>'; return; }
+    document.title = t.name + ' — منصة الأوائل';
+    document.getElementById('crumb-name').textContent = t.name;
+    var stages = {};
+    var mine = res[1].filter(function (c) { return c.teacherId === id; });
+    mine.forEach(function (c) { if (c.stage) stages[c.stage] = true; });
+    panel.innerHTML = '' +
+      '<div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">' +
+        '<div class="tavatar" style="width:64px;height:64px;font-size:1.6rem">' +
+          (t.photo ? '<img src="' + UI.esc(t.photo) + '" alt="">' : UI.esc(UI.initial(t.name))) +
+        '</div>' +
+        '<div>' +
+          '<h1 style="font-size:1.4rem">' + UI.esc(t.name) + '</h1>' +
+          '<div class="small muted">' + UI.esc(t.subject || '') + (Object.keys(stages).length ? ' · ' + Object.keys(stages).join(' / ') : '') + '</div>' +
+        '</div>' +
+      '</div>' +
+      (t.bio ? '<p style="margin-top:14px;color:var(--ink-soft)">' + UI.esc(t.bio) + '</p>' : '') +
+      (t.whatsapp ? '<p class="small" style="margin-top:10px">واتساب: <span class="code">' + UI.esc(t.whatsapp) + '</span></p>' : '');
+    if (!mine.length) { grid.innerHTML = '<div class="empty" style="grid-column:1/-1">مفيش كورسات منشورة للمدرس ده لسه.</div>'; return; }
+    grid.innerHTML = mine.map(function (c) { return UI.courseCard(c, t); }).join('');
+    UI.loadCovers(grid);
+  }).catch(function (e) {
+    panel.innerHTML = '<div class="empty">تعذر تحميل بيانات المدرس.<br><span class="small">' + UI.esc(e.message) + '</span></div>';
+  });
+})();
+</script>
+</body>
+</html>

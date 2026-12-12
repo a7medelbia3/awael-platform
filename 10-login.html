@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>دخول — منصة الأوائل</title>
+<meta name="theme-color" content="#12463a">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600&family=Zain:wght@700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="site-head">
+  <div class="wrap head-in">
+    <a class="brand" href="index.html"><span class="brand-mark">أ</span> منصة الأوائل</a>
+    <nav class="head-nav"><a href="index.html">الكورسات</a></nav>
+  </div>
+</header>
+
+<main class="wrap page" style="max-width:540px">
+  <section class="panel">
+    <div class="stages" id="rolebar" role="tablist" aria-label="نوع الحساب" style="padding-top:0">
+      <button class="stage-btn" role="tab" data-role="student" aria-selected="true">طالب</button>
+      <button class="stage-btn" role="tab" data-role="teacher" aria-selected="false">مدرس</button>
+    </div>
+
+    <div id="msg"></div>
+
+    <form id="login-form" style="margin-top:8px">
+      <div class="field"><label for="email">البريد الإلكتروني</label><input id="email" type="email" autocomplete="username" dir="ltr" required></div>
+      <div class="field"><label for="pass">كلمة السر</label><input id="pass" type="password" autocomplete="current-password" dir="ltr" required></div>
+      <button class="btn btn-primary" type="submit" style="width:100%">دخول</button>
+    </form>
+
+    <div style="margin-top:14px;text-align:center">
+      <button class="btn btn-ghost btn-sm" id="toggle-signup" type="button">معنديش حساب — إنشاء حساب جديد</button>
+    </div>
+
+    <!-- حساب طالب -->
+    <form id="student-signup" class="hide" style="margin-top:16px;border-top:1px solid var(--line);padding-top:16px">
+      <div class="field"><label for="s-name">الاسم</label><input id="s-name" required placeholder="اسمك زي ما تحب يظهر"></div>
+      <div class="row">
+        <div class="field"><label for="s-phone">رقم الموبايل</label><input id="s-phone" dir="ltr" inputmode="tel" placeholder="01xxxxxxxxx" required></div>
+        <div class="field"><label for="s-grade">الصف</label><input id="s-grade" placeholder="الثالث الإعدادي"></div>
+      </div>
+      <div class="field"><label for="s-stage">المرحلة</label>
+        <select id="s-stage"><option>ابتدائي</option><option>إعدادي</option><option>ثانوي</option></select>
+      </div>
+      <div class="field"><label for="s-email">البريد الإلكتروني</label><input id="s-email" type="email" autocomplete="username" dir="ltr" required></div>
+      <div class="field"><label for="s-pass">كلمة السر (6 حروف على الأقل)</label><input id="s-pass" type="password" autocomplete="new-password" dir="ltr" required></div>
+      <button class="btn btn-primary" type="submit" style="width:100%">إنشاء حساب طالب</button>
+      <p class="small muted" style="margin-top:10px">بعد ما تعمل الحساب، هتحط كود الاشتراك اللي جالك من المدرس وتفتح كورسك.</p>
+    </form>
+
+    <!-- حساب مدرس -->
+    <form id="teacher-signup" class="hide" style="margin-top:16px;border-top:1px solid var(--line);padding-top:16px">
+      <div class="field"><label for="t-name">اسم المدرس زي ما هيظهر للطلبة</label><input id="t-name" placeholder="مثال: مستر محمد علي" required></div>
+      <div class="field"><label for="t-subject">المادة</label><input id="t-subject" placeholder="مثال: رياضيات"></div>
+      <div class="field"><label for="t-email">البريد الإلكتروني</label><input id="t-email" type="email" autocomplete="username" dir="ltr" required></div>
+      <div class="field"><label for="t-pass">كلمة السر (6 حروف على الأقل)</label><input id="t-pass" type="password" autocomplete="new-password" dir="ltr" required></div>
+      <button class="btn btn-sand" type="submit" style="width:100%">إنشاء حساب مدرس</button>
+      <p class="small muted" style="margin-top:10px">الحساب بيتفتح فورًا، وبعدها بتضيف بياناتك وكورساتك من لوحة التحكم.</p>
+    </form>
+  </section>
+</main>
+
+<footer class="foot"><div class="wrap">منصة الأوائل</div></footer>
+
+<script src="icons.js"></script>
+<script src="config.js"></script>
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js';
+import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, onAuthStateChanged }
+  from 'https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js';
+import { getFirestore, doc, getDoc, setDoc, serverTimestamp }
+  from 'https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js';
+
+const cfg = window.AWAEL;
+const app = initializeApp({ apiKey: cfg.apiKey, authDomain: cfg.authDomain, projectId: cfg.projectId, appId: cfg.appId });
+const auth = getAuth(app);
+const db = getFirestore(app);
+const msg = document.getElementById('msg');
+const say = (t, cls) => { msg.innerHTML = '<div class="note ' + (cls || 'err') + '" style="margin-bottom:12px">' + t + '</div>'; };
+const next = new URLSearchParams(location.search).get('next') || '';
+let ROLE = 'student';
+
+document.querySelectorAll('#rolebar .stage-btn').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('#rolebar .stage-btn').forEach(x => x.setAttribute('aria-selected', 'false'));
+  b.setAttribute('aria-selected', 'true');
+  ROLE = b.dataset.role;
+  document.getElementById('student-signup').classList.add('hide');
+  document.getElementById('teacher-signup').classList.add('hide');
+}));
+
+document.getElementById('toggle-signup').addEventListener('click', () => {
+  const el = document.getElementById(ROLE === 'student' ? 'student-signup' : 'teacher-signup');
+  el.classList.toggle('hide');
+});
+
+async function afterAuth(u) {
+  let ud = null;
+  try { const s = await getDoc(doc(db, 'users', u.uid)); ud = s.exists() ? s.data() : null; } catch (e) {}
+  const role = (ud && ud.role) || 'student';
+  if (next) { location.replace(next); return; }
+  if (role === 'teacher' || role === 'admin') location.replace('dashboard.html');
+  else location.replace('student.html');
+}
+
+onAuthStateChanged(auth, (u) => { if (u) afterAuth(u); });
+
+document.getElementById('login-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const btn = e.target.querySelector('button');
+  btn.disabled = true; msg.innerHTML = '';
+  try {
+    await signInWithEmailAndPassword(auth, document.getElementById('email').value.trim(), document.getElementById('pass').value);
+  } catch (err) {
+    btn.disabled = false;
+    const m = { 'auth/invalid-credential': 'البريد أو كلمة السر غير صحيحة', 'auth/user-not-found': 'مفيش حساب بالبريد ده', 'auth/wrong-password': 'كلمة السر غير صحيحة', 'auth/too-many-requests': 'محاولات كتير، استنى شوية وحاول تاني' };
+    say(m[err.code] || ('تعذر الدخول: ' + err.code));
+  }
+});
+
+document.getElementById('student-signup').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const btn = e.target.querySelector('button');
+  const name = document.getElementById('s-name').value.trim();
+  const phone = document.getElementById('s-phone').value.trim();
+  const stage = document.getElementById('s-stage').value;
+  const grade = document.getElementById('s-grade').value.trim();
+  const email = document.getElementById('s-email').value.trim();
+  const pass = document.getElementById('s-pass').value;
+  if (pass.length < 6) { say('كلمة السر لازم 6 حروف على الأقل'); return; }
+  if (!/^0?1[0-9]{8,10}$/.test(phone.replace(/[^0-9]/g, ''))) { say('رقم الموبايل مش صحيح'); return; }
+  btn.disabled = true; msg.innerHTML = '';
+  try {
+    const cred = await createUserWithEmailAndPassword(auth, email, pass);
+    await setDoc(doc(db, 'users', cred.user.uid), { role: 'student', name, phone, stage, grade, email, createdAt: serverTimestamp() });
+  } catch (err) {
+    btn.disabled = false;
+    const m = { 'auth/email-already-in-use': 'البريد ده مستخدم بالفعل', 'auth/weak-password': 'كلمة السر ضعيفة', 'auth/invalid-email': 'البريد غير صحيح' };
+    say(m[err.code] || ('تعذر إنشاء الحساب: ' + err.code));
+  }
+});
+
+document.getElementById('teacher-signup').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const btn = e.target.querySelector('button');
+  const name = document.getElementById('t-name').value.trim();
+  const subject = document.getElementById('t-subject').value.trim();
+  const email = document.getElementById('t-email').value.trim();
+  const pass = document.getElementById('t-pass').value;
+  if (pass.length < 6) { say('كلمة السر لازم 6 حروف على الأقل'); return; }
+  btn.disabled = true; msg.innerHTML = '';
+  try {
+    const cred = await createUserWithEmailAndPassword(auth, email, pass);
+    const uid = cred.user.uid;
+    await setDoc(doc(db, 'users', uid), { role: 'teacher', name, email, createdAt: serverTimestamp() });
+    await setDoc(doc(db, 'teachers', uid), { name, subject, bio: '', photo: '', whatsapp: '', ownerUid: uid, createdAt: serverTimestamp() });
+  } catch (err) {
+    btn.disabled = false;
+    const m = { 'auth/email-already-in-use': 'البريد ده مستخدم بالفعل', 'auth/weak-password': 'كلمة السر ضعيفة', 'auth/invalid-email': 'البريد غير صحيح' };
+    say(m[err.code] || ('تعذر إنشاء الحساب: ' + err.code));
+  }
+});
+</script>
+</body>
+</html>

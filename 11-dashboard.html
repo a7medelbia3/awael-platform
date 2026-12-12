@@ -1,0 +1,484 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>لوحة التحكم — منصة الأوائل</title>
+<meta name="theme-color" content="#12463a">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600&family=Zain:wght@700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="site-head">
+  <div class="wrap head-in">
+    <a class="brand" href="index.html"><span class="brand-mark">أ</span> منصة الأوائل</a>
+    <nav class="head-nav">
+      <span class="small muted" id="who"></span>
+      <button id="logout">خروج</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap page">
+  <div class="dash-head">
+    <h1 style="font-size:1.35rem">لوحة التحكم</h1>
+    <span class="tag" id="role-tag"></span>
+  </div>
+  <div class="dash-tabs" id="tabs" role="tablist"></div>
+  <div id="view" style="margin-top:16px"><div class="skeleton" style="height:160px"></div></div>
+</main>
+
+<footer class="foot"><div class="wrap">منصة الأوائل</div></footer>
+
+<script src="icons.js"></script>
+<script src="config.js"></script>
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js';
+import { getAuth, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js';
+import { getFirestore, collection, getDocs, doc, getDoc, setDoc, addDoc, updateDoc, deleteDoc, query, where, writeBatch, serverTimestamp }
+  from 'https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js';
+
+const cfg = window.AWAEL;
+const app = initializeApp({ apiKey: cfg.apiKey, authDomain: cfg.authDomain, projectId: cfg.projectId, appId: cfg.appId });
+const auth = getAuth(app);
+const db = getFirestore(app);
+const view = document.getElementById('view');
+const tabsEl = document.getElementById('tabs');
+
+const STAGES = ['ابتدائي', 'إعدادي', 'ثانوي'];
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money = (n) => (Number(n) === 0 ? 'مجاني' : Number(n || 0) + ' ' + cfg.currency);
+const note = (t, cls) => '<div class="note ' + (cls || '') + '" style="margin-bottom:12px">' + esc(t) + '</div>';
+const toast = (t) => { let el = document.getElementById('toast'); if (!el) { el = document.createElement('div'); el.id = 'toast'; el.className = 'toast'; document.body.appendChild(el); } el.textContent = t; el.classList.add('show'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('show'), 2400); };
+
+let ME = { uid: null, role: 'teacher', name: '' };
+let TEACHERS = [];
+let COURSES = [];
+let CODES = [];
+let tab = '';
+
+document.getElementById('logout').addEventListener('click', () => signOut(auth).then(() => location.replace('index.html')));
+
+onAuthStateChanged(auth, async (u) => {
+  if (!u) { location.replace('login.html'); return; }
+  ME.uid = u.uid;
+  document.getElementById('who').textContent = u.email || '';
+  let ud = null;
+  try { const snap = await getDoc(doc(db, 'users', u.uid)); ud = snap.exists() ? snap.data() : null; } catch (e) {}
+  ME.role = (ud && ud.role) || 'teacher';
+  if (ME.role === 'student') { location.replace('student.html'); return; }
+  ME.name = (ud && ud.name) || '';
+  document.getElementById('role-tag').textContent = ME.role === 'admin' ? 'إدارة المنصة' : 'مدرس';
+  buildTabs();
+});
+
+function buildTabs() {
+  const tabs = ME.role === 'admin'
+    ? [['teachers', 'المدرسون'], ['courses', 'الكورسات'], ['codes', 'أكواد الاشتراك']]
+    : [['mycourses', 'كورساتي'], ['profile', 'بياناتي']];
+  tab = tab || tabs[0][0];
+  tabsEl.innerHTML = tabs.map(([k, l]) => '<button class="dash-tab" data-tab="' + k + '" aria-selected="' + (k === tab) + '">' + l + '</button>').join('');
+  tabsEl.querySelectorAll('.dash-tab').forEach(b => b.addEventListener('click', () => { tab = b.dataset.tab; buildTabs(); render(); }));
+  render();
+}
+
+function render() {
+  if (tab === 'teachers') return viewTeachers();
+  if (tab === 'courses') return viewCourses();
+  if (tab === 'codes') return viewCodes();
+  if (tab === 'mycourses') return viewMyCourses();
+  if (tab === 'profile') return viewProfile();
+}
+
+async function loadTeachers() {
+  const snap = await getDocs(collection(db, 'teachers'));
+  TEACHERS = snap.docs.map(d => Object.assign({ id: d.id }, d.data()));
+  return TEACHERS;
+}
+async function loadCourses(mineOnly) {
+  let snap;
+  if (mineOnly) snap = await getDocs(query(collection(db, 'courses'), where('ownerUid', '==', ME.uid)));
+  else snap = await getDocs(collection(db, 'courses'));
+  COURSES = snap.docs.map(d => Object.assign({ id: d.id }, d.data()));
+  return COURSES;
+}
+
+/* ---------- إدارة: المدرسون ---------- */
+async function viewTeachers() {
+  view.innerHTML = '<div class="skeleton" style="height:140px"></div>';
+  await loadTeachers();
+  const rows = TEACHERS.map(t => '<tr><td>' + esc(t.name) + '</td><td>' + esc(t.subject || '—') + '</td>' +
+    '<td>' + (t.ownerUid ? '<span class="tag free">عنده حساب</span>' : '<span class="tag">بدون حساب</span>') + '</td>' +
+    '<td class="small muted">' + esc((t.bio || '').slice(0, 40)) + '</td>' +
+    '<td><button class="btn btn-ghost btn-sm" data-edit="' + t.id + '">تعديل</button></td></tr>').join('');
+  view.innerHTML =
+    '<section class="panel"><h2 id="ftitle">إضافة مدرس</h2>' +
+      '<form id="tform" style="margin-top:14px">' +
+        '<input type="hidden" id="t-id">' +
+        '<div class="row"><div class="field"><label>اسم المدرس</label><input id="t-name" required placeholder="مستر محمد علي"></div>' +
+        '<div class="field"><label>المادة</label><input id="t-subject" placeholder="رياضيات"></div></div>' +
+        '<div class="field"><label>نبذة قصيرة (تظهر تحت الكورس)</label><textarea id="t-bio" placeholder="مدرس أول رياضيات، خبرة ١٢ سنة..."></textarea></div>' +
+        '<div class="row"><div class="field"><label>رابط صورة المدرس (اختياري)</label><input id="t-photo" dir="ltr" placeholder="https://..."></div>' +
+        '<div class="field"><label>واتساب (اختياري)</label><input id="t-wa" dir="ltr" placeholder="01xxxxxxxxx"></div></div>' +
+        '<div id="tmsg"></div>' +
+        '<button class="btn btn-primary" type="submit">حفظ المدرس</button>' +
+      '</form></section>' +
+    '<section class="panel" style="margin-top:16px"><h2>المدرسون (' + TEACHERS.length + ')</h2>' +
+      (TEACHERS.length ? '<div style="overflow-x:auto;margin-top:12px"><table class="table"><thead><tr><th>الاسم</th><th>المادة</th><th>الحساب</th><th>نبذة</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>'
+        : '<div class="empty" style="margin-top:12px">مفيش مدرسين مضافين لسه.</div>') +
+    '</section>';
+
+  view.querySelectorAll('[data-edit]').forEach(b => b.addEventListener('click', () => {
+    const t = TEACHERS.find(x => x.id === b.dataset.edit);
+    document.getElementById('ftitle').textContent = 'تعديل: ' + t.name;
+    document.getElementById('t-id').value = t.id;
+    document.getElementById('t-name').value = t.name || '';
+    document.getElementById('t-subject').value = t.subject || '';
+    document.getElementById('t-bio').value = t.bio || '';
+    document.getElementById('t-photo').value = t.photo || '';
+    document.getElementById('t-wa').value = t.whatsapp || '';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }));
+
+  document.getElementById('tform').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const id = document.getElementById('t-id').value;
+    const data = {
+      name: document.getElementById('t-name').value.trim(),
+      subject: document.getElementById('t-subject').value.trim(),
+      bio: document.getElementById('t-bio').value.trim(),
+      photo: document.getElementById('t-photo').value.trim(),
+      whatsapp: document.getElementById('t-wa').value.trim()
+    };
+    if (!data.name) { document.getElementById('tmsg').innerHTML = note('اكتب اسم المدرس'); return; }
+    try {
+      if (id) { await updateDoc(doc(db, 'teachers', id), data); }
+      else { data.ownerUid = ''; data.createdAt = serverTimestamp(); await addDoc(collection(db, 'teachers'), data); }
+      toast('تم الحفظ'); tab = 'teachers'; buildTabs();
+    } catch (err) { document.getElementById('tmsg').innerHTML = note('تعذر الحفظ: ' + err.code); }
+  });
+}
+
+/* ---------- كورسات (أدمن + مدرس) ---------- */
+function courseFormHtml() {
+  const opts = TEACHERS.map(t => '<option value="' + t.id + '">' + esc(t.name) + (t.subject ? ' — ' + esc(t.subject) : '') + '</option>').join('');
+  return '<form id="cform" style="margin-top:14px">' +
+    '<input type="hidden" id="c-id">' +
+    '<div class="row"><div class="field"><label>المدرس</label><select id="c-teacher">' + (opts || '<option value="">— أضف مدرس أولًا —</option>') + '</select></div>' +
+    '<div class="field"><label>المادة</label><input id="c-subject" placeholder="مثال: رياضيات"></div></div>' +
+    '<div class="field"><label>عنوان الكورس</label><input id="c-title" required placeholder="مثال: مراجعة النحو — الثالث الإعدادي"></div>' +
+    '<div class="field"><label>وصف قصير</label><textarea id="c-desc" placeholder="الكورس بيغطي المنهج كامل + مراجعات وامتحانات"></textarea></div>' +
+    '<div class="row">' +
+      '<div class="field"><label>المرحلة</label><select id="c-stage">' + STAGES.map(s => '<option>' + s + '</option>').join('') + '</select></div>' +
+      '<div class="field"><label>الصف</label><input id="c-grade" placeholder="الثالث الإعدادي"></div>' +
+    '</div>' +
+    '<div class="row">' +
+      '<div class="field"><label>السعر (' + cfg.currency + ')</label><input id="c-price" type="number" min="0" step="1" value="0"></div>' +
+      '<div class="field"><label>حالة النشر</label><select id="c-status"><option value="published">منشور</option><option value="draft">مسودة</option></select></div>' +
+    '</div>' +
+    '<div class="field"><label>صورة الغلاف</label>' +
+      '<div class="coverpick">' +
+        '<div class="prev" id="c-prev">مفيش صورة</div>' +
+        '<label class="filebtn">اختار صورة من الموبايل<input id="c-file" type="file" accept="image/*"></label>' +
+        '<button type="button" class="btn btn-ghost btn-sm" id="c-remove">شيل الصورة</button>' +
+      '</div>' +
+      '<div class="small muted" id="c-upmsg">الصورة بتتصغر تلقائيًا قبل الرفع. أقصى حجم للملف الأصلي ١٢ ميجا.</div>' +
+    '</div>' +
+    '<div class="field"><label>الدروس — كل سطر: عنوان الدرس | الرابط</label><textarea id="c-lessons" placeholder="الدرس الأول | https://youtu.be/...&#10;الدرس الثاني | https://..."></textarea></div>' +
+    '<div id="cmsg"></div>' +
+    '<button class="btn btn-primary" type="submit">حفظ الكورس</button>' +
+    '<button class="btn btn-ghost" type="button" id="c-reset" style="margin-inline-start:8px">جديد</button>' +
+  '</form>';
+}
+
+function parseLessons(txt) {
+  return String(txt || '').split('\n').map(l => l.trim()).filter(Boolean).map(l => {
+    const i = l.indexOf('|');
+    if (i < 0) return { t: l, u: '' };
+    return { t: l.slice(0, i).trim(), u: l.slice(i + 1).trim() };
+  });
+}
+
+let PENDING_COVER = null;
+let DELETE_COVER = false;
+
+function setCoverPreview(src) {
+  const box = document.getElementById('c-prev');
+  if (!box) return;
+  if (!src) { box.innerHTML = 'مفيش صورة'; return; }
+  box.innerHTML = '<img alt="" src="' + src + '">';
+}
+
+function compressImage(file) {
+  return new Promise((resolve, reject) => {
+    if (!file || !file.type || file.type.indexOf('image/') !== 0) return reject(new Error('الملف مش صورة'));
+    if (file.size > 12 * 1024 * 1024) return reject(new Error('الصورة أكبر من ١٢ ميجا'));
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      const max = 900;
+      let w = img.width, h = img.height;
+      const r = Math.min(1, max / w, max / h);
+      w = Math.max(1, Math.round(w * r)); h = Math.max(1, Math.round(h * r));
+      const cv = document.createElement('canvas');
+      cv.width = w; cv.height = h;
+      cv.getContext('2d').drawImage(img, 0, 0, w, h);
+      let q = 0.75, data = cv.toDataURL('image/jpeg', q);
+      while (data.length > 160000 && q > 0.4) { q -= 0.1; data = cv.toDataURL('image/jpeg', q); }
+      URL.revokeObjectURL(url);
+      resolve({ data: data, w: w, h: h, bytes: Math.round(data.length * 0.75) });
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('تعذر قراءة الصورة')); };
+    img.src = url;
+  });
+}
+
+function bindCourseForm(onSaved) {
+  const form = document.getElementById('cform');
+  const fileInput = document.getElementById('c-file');
+  if (fileInput) {
+    fileInput.addEventListener('change', () => {
+      const f = fileInput.files && fileInput.files[0];
+      if (!f) return;
+      const msg = document.getElementById('c-upmsg');
+      msg.textContent = 'بيتم تجهيز الصورة...';
+      compressImage(f).then((out) => {
+        PENDING_COVER = out;
+        setCoverPreview(out.data);
+        msg.textContent = 'الصورة جاهزة (' + Math.round(out.bytes / 1024) + ' كيلوبايت) — هتترفع مع الحفظ.';
+      }).catch((e) => { msg.textContent = e.message; });
+    });
+  }
+  const rm = document.getElementById('c-remove');
+  if (rm) rm.addEventListener('click', () => { PENDING_COVER = null; DELETE_COVER = true; setCoverPreview(''); document.getElementById('c-upmsg').textContent = 'هيتشال الغلاف مع الحفظ.'; });
+
+  const sel = document.getElementById('c-teacher');
+  if (sel) sel.addEventListener('change', () => {
+    const t = TEACHERS.find(x => x.id === sel.value) || {};
+    const sub = document.getElementById('c-subject');
+    if (sub && !sub.value) sub.value = t.subject || '';
+  });
+  document.getElementById('c-reset').addEventListener('click', () => { form.reset(); document.getElementById('c-id').value = ''; });
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const id = document.getElementById('c-id').value;
+    const teacherId = document.getElementById('c-teacher').value;
+    const teacher = TEACHERS.find(t => t.id === teacherId) || {};
+    if (!teacherId) { document.getElementById('cmsg').innerHTML = note('أضف مدرس أولًا'); return; }
+    const data = {
+      teacherId,
+      teacherName: teacher.name || '',
+      title: document.getElementById('c-title').value.trim(),
+      desc: document.getElementById('c-desc').value.trim(),
+      subject: document.getElementById('c-subject').value.trim() || teacher.subject || '',
+      stage: document.getElementById('c-stage').value,
+      grade: document.getElementById('c-grade').value.trim(),
+      price: Number(document.getElementById('c-price').value || 0),
+      cover: '',
+      status: document.getElementById('c-status').value,
+      lessons: parseLessons(document.getElementById('c-lessons').value)
+    };
+    if (!data.title) { document.getElementById('cmsg').innerHTML = note('اكتب عنوان الكورس'); return; }
+    try {
+      let courseRef;
+      if (id) {
+        courseRef = doc(db, 'courses', id);
+        await updateDoc(courseRef, data);
+      } else {
+        data.ownerUid = teacher.ownerUid || (ME.role === 'teacher' ? ME.uid : '');
+        data.createdAt = serverTimestamp();
+        courseRef = await addDoc(collection(db, 'courses'), data);
+      }
+      if (DELETE_COVER && !PENDING_COVER) {
+        try { await deleteDoc(doc(db, 'covers', courseRef.id)); } catch (e) {}
+        DELETE_COVER = false;
+      }
+      if (PENDING_COVER) {
+        document.getElementById('cmsg').innerHTML = note('بيتم رفع صورة الغلاف...', 'ok');
+        await setDoc(doc(db, 'covers', courseRef.id), {
+          data: PENDING_COVER.data, w: PENDING_COVER.w, h: PENDING_COVER.h,
+          bytes: PENDING_COVER.bytes, updatedAt: serverTimestamp()
+        });
+        PENDING_COVER = null;
+        DELETE_COVER = false;
+      }
+      toast('تم حفظ الكورس'); onSaved();
+    } catch (err) { document.getElementById('cmsg').innerHTML = note('تعذر الحفظ: ' + err.code); }
+  });
+}
+
+function courseRows(list) {
+  return list.map(c => {
+    const t = TEACHERS.find(x => x.id === c.teacherId) || { name: c.teacherName || '—' };
+    return '<tr><td><a href="course.html?id=' + c.id + '" target="_blank">' + esc(c.title) + '</a></td>' +
+      '<td>' + esc(t.name) + '</td><td>' + esc(c.stage || '') + (c.grade ? ' · ' + esc(c.grade) : '') + '</td>' +
+      '<td>' + money(c.price) + '</td>' +
+      '<td>' + (c.status === 'published' ? '<span class="tag free">منشور</span>' : '<span class="tag">مسودة</span>') + '</td>' +
+      '<td><button class="btn btn-ghost btn-sm" data-cedit="' + c.id + '">تعديل</button></td></tr>';
+  }).join('');
+}
+
+function bindCourseEdit(list) {
+  view.querySelectorAll('[data-cedit]').forEach(b => b.addEventListener('click', () => {
+    const c = list.find(x => x.id === b.dataset.cedit);
+    document.getElementById('c-id').value = c.id;
+    document.getElementById('c-teacher').value = c.teacherId || '';
+    document.getElementById('c-title').value = c.title || '';
+    document.getElementById('c-desc').value = c.desc || '';
+    document.getElementById('c-subject').value = c.subject || '';
+    document.getElementById('c-stage').value = c.stage || STAGES[0];
+    document.getElementById('c-grade').value = c.grade || '';
+    document.getElementById('c-price').value = c.price || 0;
+    document.getElementById('c-status').value = c.status || 'published';
+    setCoverPreview(c.cover || '');
+    PENDING_COVER = null;
+    DELETE_COVER = false;
+    if (!c.cover) {
+      getDoc(doc(db, 'covers', c.id)).then((sn) => {
+        if (sn.exists() && sn.data().data) setCoverPreview(sn.data().data);
+      }).catch(() => {});
+    }
+    document.getElementById('c-lessons').value = (c.lessons || []).map(l => (l.t || '') + (l.u ? ' | ' + l.u : '')).join('\n');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }));
+}
+
+async function viewCourses() {
+  view.innerHTML = '<div class="skeleton" style="height:140px"></div>';
+  await Promise.all([loadTeachers(), loadCourses(false)]);
+  view.innerHTML = '<section class="panel"><h2>إضافة كورس لمدرس</h2>' + courseFormHtml() + '</section>' +
+    '<section class="panel" style="margin-top:16px"><h2>الكورسات (' + COURSES.length + ')</h2>' +
+    (COURSES.length ? '<div style="overflow-x:auto;margin-top:12px"><table class="table"><thead><tr><th>الكورس</th><th>المدرس</th><th>المرحلة</th><th>السعر</th><th>الحالة</th><th></th></tr></thead><tbody>' + courseRows(COURSES) + '</tbody></table></div>' : '<div class="empty" style="margin-top:12px">مفيش كورسات لسه.</div>') +
+    '</section>';
+  bindCourseForm(() => { tab = 'courses'; buildTabs(); });
+  bindCourseEdit(COURSES);
+}
+
+async function viewMyCourses() {
+  view.innerHTML = '<div class="skeleton" style="height:140px"></div>';
+  await Promise.all([loadTeachers(), loadCourses(true)]);
+  let mine = TEACHERS.find(t => t.ownerUid === ME.uid);
+  if (!mine) {
+    mine = { id: ME.uid, name: ME.name || 'مدرس', subject: '', bio: '' };
+    TEACHERS = [mine].concat(TEACHERS);
+  }
+  view.innerHTML = '<section class="panel"><h2>إضافة كورس جديد</h2>' + courseFormHtml() + '</section>' +
+    '<section class="panel" style="margin-top:16px"><h2>كورساتي (' + COURSES.length + ')</h2>' +
+    (COURSES.length ? '<div style="overflow-x:auto;margin-top:12px"><table class="table"><thead><tr><th>الكورس</th><th>المدرس</th><th>المرحلة</th><th>السعر</th><th>الحالة</th><th></th></tr></thead><tbody>' + courseRows(COURSES) + '</tbody></table></div>' : '<div class="empty" style="margin-top:12px">لسه مضفتش كورسات.</div>') +
+    '</section>';
+  const sel = document.getElementById('c-teacher');
+  if (sel) { sel.innerHTML = '<option value="' + mine.id + '">' + esc(mine.name) + '</option>'; sel.disabled = true; }
+  bindCourseForm(() => { tab = 'mycourses'; buildTabs(); });
+  bindCourseEdit(COURSES);
+}
+
+/* ---------- أكواد ---------- */
+const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+function genCode() {
+  const a = new Uint8Array(8);
+  crypto.getRandomValues(a);
+  let s = '';
+  for (let i = 0; i < 8; i++) s += ALPHA[a[i] % ALPHA.length];
+  return s;
+}
+
+async function loadCodes() {
+  const snap = await getDocs(collection(db, 'codes'));
+  CODES = snap.docs.map(d => Object.assign({ id: d.id }, d.data()));
+  return CODES;
+}
+
+async function viewCodes() {
+  view.innerHTML = '<div class="skeleton" style="height:140px"></div>';
+  await Promise.all([loadCourses(false), loadCodes()]);
+  const opts = COURSES.map(c => '<option value="' + c.id + '">' + esc(c.title) + '</option>').join('');
+  const used = CODES.filter(c => c.used).length;
+  const rows = CODES.slice().sort((a, b) => (b.createdAt && b.createdAt.seconds || 0) - (a.createdAt && a.createdAt.seconds || 0)).map(c => {
+    const cr = COURSES.find(x => x.id === c.courseId);
+    return '<tr><td><span class="code">' + esc(c.id) + '</span></td>' +
+      '<td class="small">' + esc(cr ? cr.title : (c.courseTitle || '—')) + '</td>' +
+      '<td>' + (c.used ? '<span class="tag used">مستخدم</span>' : '<span class="tag free">متاح</span>') + '</td>' +
+      '<td class="small muted">' + (c.usedAt ? esc(String(c.usedAt).slice(0, 10)) : '') + '</td></tr>';
+  }).join('');
+  view.innerHTML =
+    '<section class="panel"><h2>توليد أكواد</h2>' +
+      '<form id="gform" style="margin-top:14px">' +
+        '<div class="row">' +
+          '<div class="field"><label>الكورس</label><select id="g-course">' + (opts || '<option value="">— أضف كورس أولًا —</option>') + '</select></div>' +
+          '<div class="field"><label>عدد الأكواد</label><input id="g-count" type="number" min="1" max="100" value="10"></div>' +
+        '</div>' +
+        '<div id="gmsg"></div>' +
+        '<button class="btn btn-primary" type="submit">توليد</button>' +
+        '<button class="btn btn-ghost" type="button" id="g-copy" style="margin-inline-start:8px">نسخ الأكواد المتاحة</button>' +
+      '</form></section>' +
+    '<section class="panel" style="margin-top:16px"><h2>الأكواد (' + CODES.length + ' — مستخدم ' + used + ')</h2>' +
+      (CODES.length ? '<div style="overflow-x:auto;margin-top:12px"><table class="table"><thead><tr><th>الكود</th><th>الكورس</th><th>الحالة</th><th>تاريخ الاستخدام</th></tr></thead><tbody>' + rows + '</tbody></table></div>' : '<div class="empty" style="margin-top:12px">مفيش أكواد لسه.</div>') +
+    '</section>';
+
+  document.getElementById('gform').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const courseId = document.getElementById('g-course').value;
+    const count = Math.min(100, Math.max(1, Number(document.getElementById('g-count').value || 1)));
+    if (!courseId) { document.getElementById('gmsg').innerHTML = note('اختار كورس'); return; }
+    const course = COURSES.find(c => c.id === courseId) || {};
+    try {
+      const batch = writeBatch(db);
+      const made = [];
+      for (let i = 0; i < count; i++) {
+        let code = genCode();
+        while (made.indexOf(code) >= 0) code = genCode();
+        made.push(code);
+        batch.set(doc(db, 'codes', code), {
+          courseId, courseTitle: course.title || '', used: false, usedAt: null, createdAt: serverTimestamp()
+        });
+      }
+      await batch.commit();
+      toast('تم توليد ' + made.length + ' كود');
+      tab = 'codes'; buildTabs();
+    } catch (err) { document.getElementById('gmsg').innerHTML = note('تعذر التوليد: ' + err.code); }
+  });
+
+  document.getElementById('g-copy').addEventListener('click', () => {
+    const free = CODES.filter(c => !c.used).map(c => c.id);
+    if (!free.length) { toast('مفيش أكواد متاحة'); return; }
+    navigator.clipboard.writeText(free.join('\n')).then(() => toast('تم نسخ ' + free.length + ' كود')).catch(() => toast('تعذر النسخ'));
+  });
+}
+
+/* ---------- بيانات المدرس ---------- */
+async function viewProfile() {
+  view.innerHTML = '<div class="skeleton" style="height:140px"></div>';
+  let t = null;
+  try { const snap = await getDoc(doc(db, 'teachers', ME.uid)); t = snap.exists() ? snap.data() : null; } catch (e) {}
+  t = t || {};
+  view.innerHTML = '<section class="panel"><h2>بياناتي كمدرس</h2>' +
+    '<p class="small muted" style="margin-top:6px">البيانات دي بتظهر للطلبة تحت كل كورس وفي صفحة المدرس.</p>' +
+    '<form id="pform" style="margin-top:14px">' +
+      '<div class="row"><div class="field"><label>الاسم</label><input id="p-name" value="' + esc(t.name || ME.name) + '" required></div>' +
+      '<div class="field"><label>المادة</label><input id="p-subject" value="' + esc(t.subject || '') + '"></div></div>' +
+      '<div class="field"><label>نبذة قصيرة</label><textarea id="p-bio">' + esc(t.bio || '') + '</textarea></div>' +
+      '<div class="row"><div class="field"><label>رابط الصورة</label><input id="p-photo" dir="ltr" value="' + esc(t.photo || '') + '"></div>' +
+      '<div class="field"><label>واتساب</label><input id="p-wa" dir="ltr" value="' + esc(t.whatsapp || '') + '"></div></div>' +
+      '<div id="pmsg"></div>' +
+      '<button class="btn btn-primary" type="submit">حفظ</button>' +
+    '</form></section>';
+  document.getElementById('pform').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    try {
+      await setDoc(doc(db, 'teachers', ME.uid), {
+        name: document.getElementById('p-name').value.trim(),
+        subject: document.getElementById('p-subject').value.trim(),
+        bio: document.getElementById('p-bio').value.trim(),
+        photo: document.getElementById('p-photo').value.trim(),
+        whatsapp: document.getElementById('p-wa').value.trim(),
+        ownerUid: ME.uid
+      }, { merge: true });
+      toast('تم حفظ بياناتك');
+    } catch (err) { document.getElementById('pmsg').innerHTML = note('تعذر الحفظ: ' + err.code); }
+  });
+}
+</script>
+</body>
+</html>
