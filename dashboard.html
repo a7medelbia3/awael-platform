@@ -115,7 +115,7 @@ function bindPhotoPicker(prefix, initial) {
 
 function buildTabs() {
   const tabs = ME.role === 'admin'
-    ? [['teachers', 'المدرسون'], ['courses', 'الكورسات'], ['codes', 'أكواد الاشتراك'], ['banners', 'البانرات']]
+    ? [['teachers', 'المدرسون'], ['courses', 'الكورسات'], ['codes', 'أكواد الاشتراك'], ['tcodes', 'أكواد المدرسين'], ['banners', 'البانرات']]
     : [['mycourses', 'كورساتي'], ['profile', 'بياناتي']];
   tab = tab || tabs[0][0];
   tabsEl.innerHTML = tabs.map(([k, l]) => '<button class="dash-tab" data-tab="' + k + '" aria-selected="' + (k === tab) + '">' + l + '</button>').join('');
@@ -223,10 +223,52 @@ function paintBanner(k, src, saved) {
   }
 }
 
+function genTeacherCode() {
+  const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let out = '';
+  for (let i = 0; i < 8; i++) out += A[Math.floor(Math.random() * A.length)];
+  return out;
+}
+
+async function viewTeacherCodes() {
+  view.innerHTML = '<div class="skeleton" style="height:120px"></div>';
+  let docs = [];
+  try {
+    const snap = await getDocs(collection(db, 'teacherCodes'));
+    docs = snap.docs.map(d => Object.assign({ id: d.id }, d.data()));
+  } catch (e) {}
+  docs.sort((a, b) => ((b.createdAt && b.createdAt.seconds) || 0) - ((a.createdAt && a.createdAt.seconds) || 0));
+  view.innerHTML = '<section class="panel"><h2>أكواد المدرسين</h2>' +
+    '<p class="small muted" style="margin-top:4px">المدرس بيفتح حسابه بكود من هنا بس. كل كود بيتستخدم مرة واحدة، ولو لغيت الكود قبل استخدامه مبقاش ينفع.</p>' +
+    '<div style="margin-top:12px"><button class="btn btn-primary" id="gen-tcode">توليد كود جديد</button></div>' +
+    '<div id="tcmsg"></div>' +
+    '<div style="overflow-x:auto;margin-top:14px"><table class="table"><thead><tr><th>الكود</th><th>الحالة</th><th>وقت الإنشاء</th><th></th></tr></thead><tbody>' +
+    (docs.length ? docs.map(d => '<tr><td><span class="code">' + esc(d.id) + '</span></td>' +
+      '<td>' + (d.used ? '<span class="tag used">مستخدم</span>' : '<span class="tag free">متاح</span>') + '</td>' +
+      '<td class="small muted">' + (d.createdAt && d.createdAt.toDate ? d.createdAt.toDate().toLocaleString('ar-EG') : '—') + '</td>' +
+      '<td>' + (d.used ? '' : '<button class="btn btn-ghost btn-sm" data-tcdel="' + esc(d.id) + '">إلغاء</button>') + '</td></tr>').join('')
+      : '<tr><td colspan="4" class="small muted">مفيش أكواد لسه.</td></tr>') +
+    '</tbody></table></div></section>';
+
+  document.getElementById('gen-tcode').addEventListener('click', async () => {
+    const code = genTeacherCode();
+    try {
+      await setDoc(doc(db, 'teacherCodes', code), { used: false, createdAt: serverTimestamp() });
+      toast('اتعمل كود: ' + code);
+      viewTeacherCodes();
+    } catch (e) { document.getElementById('tcmsg').innerHTML = note('تعذر التوليد: ' + e.code); }
+  });
+  view.querySelectorAll('[data-tcdel]').forEach(b => b.addEventListener('click', async () => {
+    try { await deleteDoc(doc(db, 'teacherCodes', b.dataset.tcdel)); toast('اتلغى الكود'); viewTeacherCodes(); }
+    catch (e) { toast('تعذر الإلغاء: ' + e.code); }
+  }));
+}
+
 function render() {
   if (tab === 'teachers') return viewTeachers();
   if (tab === 'courses') return viewCourses();
   if (tab === 'codes') return viewCodes();
+  if (tab === 'tcodes') return viewTeacherCodes();
   if (tab === 'banners') return viewBanners();
   if (tab === 'mycourses') return viewMyCourses();
   if (tab === 'profile') return viewProfile();
