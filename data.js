@@ -129,6 +129,19 @@
     }).catch(function () { return null; });
   }
 
+
+  /* بانرات المنصة المخزنة (صورة مضغوطة) */
+  var bannerCache = {};
+  function getBanner(key) {
+    if (!key) return Promise.resolve(null);
+    if (bannerCache[key] !== undefined) return Promise.resolve(bannerCache[key]);
+    return getDoc('banners', key).then(function (d) {
+      var v = d && d.data ? d.data : null;
+      bannerCache[key] = v;
+      return v;
+    }).catch(function () { return null; });
+  }
+
   /* استخراج معرف الفيديو من روابط يوتيوب أو درايف بأشكالها المعتادة */
   function videoInfo(url) {
     var u = String(url || '').trim();
@@ -145,7 +158,7 @@
   }
 
   window.AW = {
-    getCover: getCover, videoInfo: videoInfo,
+    getCover: getCover, getBanner: getBanner, videoInfo: videoInfo,
     cfg: cfg, base: base, listCol: listCol, runQuery: runQuery, getDoc: getDoc,
     redeemCode: redeemCode, unlock: unlock, isUnlocked: isUnlocked, unlockedCodes: unlockedCodes,
     cacheGet: cacheGet, cacheSet: cacheSet
