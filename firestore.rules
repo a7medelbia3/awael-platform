@@ -63,6 +63,12 @@ service cloud.firestore {
         get(/databases/$(database)/documents/courses/$(id)).data.ownerUid == request.auth.uid);
     }
 
+    // بانرات المنصة: قراءة عامة للجميع، والكتابة للأدمن بس
+    match /banners/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
     // المستخدمون: كل واحد بيقرأ نفسه، والأدمن بيشوف الكل
     match /users/{uid} {
       allow get: if signedIn() && (request.auth.uid == uid || isAdmin());
