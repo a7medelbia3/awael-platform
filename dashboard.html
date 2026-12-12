@@ -77,7 +77,7 @@ onAuthStateChanged(auth, async (u) => {
 
 function buildTabs() {
   const tabs = ME.role === 'admin'
-    ? [['teachers', 'المدرسون'], ['courses', 'الكورسات'], ['codes', 'أكواد الاشتراك']]
+    ? [['teachers', 'المدرسون'], ['courses', 'الكورسات'], ['codes', 'أكواد الاشتراك'], ['banners', 'البانرات']]
     : [['mycourses', 'كورساتي'], ['profile', 'بياناتي']];
   tab = tab || tabs[0][0];
   tabsEl.innerHTML = tabs.map(([k, l]) => '<button class="dash-tab" data-tab="' + k + '" aria-selected="' + (k === tab) + '">' + l + '</button>').join('');
@@ -85,10 +85,111 @@ function buildTabs() {
   render();
 }
 
+const BANNER_KEYS = [
+  ['hero', 'بانر الصفحة الرئيسية'],
+  ['stages', 'بانر قسم المراحل والكورسات'],
+  ['how', 'بانر «إزاي تبدأ»'],
+  ['teachers', 'بانر قسم المدرسين']
+];
+const PENDING_BANNER = {};
+
+async function viewBanners() {
+  let html = '<div class="panel"><h2>البانرات</h2>' +
+    '<p class="small muted">ارفع صورة من موبايلك لكل بانر. الصورة بتتصغر تلقائيًا، وتشوفها قبل الحفظ، وتقدر تشيلها وترجع للشكل الافتراضي.</p>' +
+    '<div id="bn-list"><div class="skeleton"></div></div></div>';
+  view.innerHTML = html;
+  const list = document.getElementById('bn-list');
+  list.innerHTML = BANNER_KEYS.map(([k, label]) =>
+    '<div class="bn-row" data-bk="' + k + '">' +
+      '<div class="bn-head"><b>' + label + '</b><span class="tag" id="bn-tag-' + k + '">الشكل الافتراضي</span></div>' +
+      '<div class="bn-prev" id="bn-prev-' + k + '"><span class="small muted">مفيش صورة مرفوعة</span></div>' +
+      '<div class="coverpick">' +
+        '<label class="filebtn">اختار صورة من الموبايل<input type="file" accept="image/*" data-bn="' + k + '"></label>' +
+        '<button type="button" class="btn btn-primary btn-sm" data-bnsave="' + k + '" disabled>حفظ البانر</button>' +
+        '<button type="button" class="btn btn-ghost btn-sm" data-bnrm="' + k + '">شيل الصورة</button>' +
+      '</div>' +
+      '<div class="small muted" id="bn-msg-' + k + '"></div>' +
+    '</div>').join('');
+
+  for (const [k] of BANNER_KEYS) {
+    try {
+      const snap = await getDoc(doc(db, 'banners', k));
+      if (snap.exists() && snap.data().data) paintBanner(k, snap.data().data, true);
+    } catch (e) {}
+  }
+
+  list.querySelectorAll('input[data-bn]').forEach(inp => {
+    inp.addEventListener('change', () => {
+      const k = inp.dataset.bn;
+      const f = inp.files && inp.files[0];
+      if (!f) return;
+      const msg = document.getElementById('bn-msg-' + k);
+      msg.textContent = 'بيتم تجهيز الصورة...';
+      compressImage(f, 1280).then(out => {
+        PENDING_BANNER[k] = out;
+        paintBanner(k, out.data, false);
+        msg.textContent = 'الصورة جاهزة (' + Math.round(out.bytes / 1024) + ' كيلوبايت) — اضغط حفظ البانر.';
+        const btn = list.querySelector('[data-bnsave="' + k + '"]');
+        if (btn) btn.disabled = false;
+      }).catch(e => { msg.textContent = e.message; });
+    });
+  });
+
+  list.querySelectorAll('[data-bnsave]').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const k = btn.dataset.bnsave;
+      const out = PENDING_BANNER[k];
+      if (!out) return;
+      const msg = document.getElementById('bn-msg-' + k);
+      btn.disabled = true; msg.textContent = 'بيتم الحفظ...';
+      try {
+        await setDoc(doc(db, 'banners', k), { data: out.data, w: out.w, h: out.h, bytes: out.bytes, updatedAt: serverTimestamp() });
+        PENDING_BANNER[k] = null;
+        paintBanner(k, out.data, true);
+        msg.textContent = 'اتحفظ. البانر ظاهر على المنصة دلوقتي.';
+        toast('تم حفظ البانر');
+      } catch (e) {
+        msg.textContent = 'تعذر الحفظ: ' + (e.message || '');
+        btn.disabled = false;
+      }
+    });
+  });
+
+  list.querySelectorAll('[data-bnrm]').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const k = btn.dataset.bnrm;
+      const msg = document.getElementById('bn-msg-' + k);
+      btn.disabled = true; msg.textContent = 'بيتم الحذف...';
+      try {
+        await deleteDoc(doc(db, 'banners', k));
+        PENDING_BANNER[k] = null;
+        paintBanner(k, '', false);
+        const s = list.querySelector('[data-bnsave="' + k + '"]');
+        if (s) s.disabled = true;
+        msg.textContent = 'اتشال. رجع الشكل الافتراضي.';
+      } catch (e) {
+        msg.textContent = 'تعذر الحذف: ' + (e.message || '');
+      }
+      btn.disabled = false;
+    });
+  });
+}
+
+function paintBanner(k, src, saved) {
+  const box = document.getElementById('bn-prev-' + k);
+  const tag = document.getElementById('bn-tag-' + k);
+  if (box) box.innerHTML = src ? '<img alt="" src="' + src + '">' : '<span class="small muted">مفيش صورة مرفوعة</span>';
+  if (tag) {
+    tag.textContent = src ? (saved ? 'مرفوع' : 'معاينة قبل الحفظ') : 'الشكل الافتراضي';
+    tag.className = 'tag' + (src ? (saved ? ' free' : '') : '');
+  }
+}
+
 function render() {
   if (tab === 'teachers') return viewTeachers();
   if (tab === 'courses') return viewCourses();
   if (tab === 'codes') return viewCodes();
+  if (tab === 'banners') return viewBanners();
   if (tab === 'mycourses') return viewMyCourses();
   if (tab === 'profile') return viewProfile();
 }
@@ -212,14 +313,14 @@ function setCoverPreview(src) {
   box.innerHTML = '<img alt="" src="' + src + '">';
 }
 
-function compressImage(file) {
+function compressImage(file, maxSide) {
   return new Promise((resolve, reject) => {
     if (!file || !file.type || file.type.indexOf('image/') !== 0) return reject(new Error('الملف مش صورة'));
     if (file.size > 12 * 1024 * 1024) return reject(new Error('الصورة أكبر من ١٢ ميجا'));
     const img = new Image();
     const url = URL.createObjectURL(file);
     img.onload = () => {
-      const max = 900;
+      const max = maxSide || 900;
       let w = img.width, h = img.height;
       const r = Math.min(1, max / w, max / h);
       w = Math.max(1, Math.round(w * r)); h = Math.max(1, Math.round(h * r));
