@@ -156,6 +156,31 @@
     tmr = setTimeout(function () { state.q = qEl.value; render(); }, 160);
   });
 
+
+  /* بانرات من لوحة التحكم: الرئيسية وكل قسم */
+  function applyBanners() {
+    if (!AW.getBanner) return;
+    AW.getBanner('hero').then(function (b) {
+      var box = document.querySelector('.banner-in');
+      if (b && b.data && box) {
+        box.style.backgroundImage = 'url(' + b.data + ')';
+        box.classList.add('has-img');
+      }
+    });
+    [['stages', '#courses'], ['how', '#how'], ['teachers', '#teachers-sec']].forEach(function (pair) {
+      AW.getBanner(pair[0]).then(function (b) {
+        if (!b || !b.data) return;
+        var sec = document.querySelector(pair[1]);
+        if (!sec) return;
+        var band = document.createElement('div');
+        band.className = 'sec-band';
+        band.innerHTML = '<img alt="" src="' + b.data + '">';
+        sec.insertBefore(band, sec.firstChild);
+      });
+    });
+  }
+
   startTicker();
   load();
+  applyBanners();
 })();
