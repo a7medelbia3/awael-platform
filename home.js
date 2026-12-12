@@ -10,9 +10,9 @@
   function chipRow(el, items, current, onPick, allLabel) {
     if (!items.length) { el.classList.add('hide'); el.innerHTML = ''; return; }
     el.classList.remove('hide');
-    el.innerHTML = '<button class="stage-btn" data-val="" aria-selected="' + (current === '') + '">' + allLabel + '</button>' +
+    el.innerHTML = '<button class="stage-btn tone-green" data-val="" aria-selected="' + (current === '') + '">' + allLabel + '</button>' +
       items.map(function (it) {
-        return '<button class="stage-btn" data-val="' + UI.esc(it.v) + '" aria-selected="' + (current === it.v) + '">' + UI.esc(it.v) +
+        return '<button class="stage-btn tone-' + UI.toneFor(it.v) + '" data-val="' + UI.esc(it.v) + '" aria-selected="' + (current === it.v) + '">' + UI.esc(it.v) +
           (it.n ? ' <span class="muted">(' + it.n + ')</span>' : '') + '</button>';
       }).join('');
     el.querySelectorAll('.stage-btn').forEach(function (b) {
@@ -77,7 +77,7 @@
     tSec.classList.remove('hide');
     tGrid.innerHTML = list.map(function (t) {
       var n = state.courses.filter(function (c) { return c.teacherId === t.id; }).length;
-      return '<a class="tcard reveal" href="teacher.html?id=' + encodeURIComponent(t.id) + '">' +
+      return '<a class="tcard reveal tone-' + UI.toneFor(t.subject) + '" href="teacher.html?id=' + encodeURIComponent(t.id) + '">' +
         '<span class="tavatar">' + (t.photo ? '<img src="' + UI.esc(t.photo) + '" alt="">' : UI.esc(UI.initial(t.name))) + '</span>' +
         '<span style="flex:1;min-width:0"><b>' + UI.esc(t.name) + '</b><span>' + UI.esc(t.subject || '') + ' · ' + n + ' كورس</span></span>' +
         '<span class="small muted">‹</span></a>';
@@ -180,6 +180,14 @@
     });
   }
 
+  document.querySelectorAll('#stagebar .stage-btn').forEach(function (b) {
+    b.classList.add('tone-' + UI.toneFor(b.getAttribute('data-stage') || 'المراحل'));
+  });
+  var secTone = { 'courses': 'tone-teal', 'how': 'tone-gold', 'teachers-sec': 'tone-indigo' };
+  Object.keys(secTone).forEach(function (id) {
+    var el = document.querySelector('#' + id + ' .sec-head');
+    if (el) el.classList.add(secTone[id]);
+  });
   startTicker();
   load();
   applyBanners();
