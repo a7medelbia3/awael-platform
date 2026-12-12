@@ -46,6 +46,7 @@ const app = initializeApp({ apiKey: cfg.apiKey, authDomain: cfg.authDomain, proj
 const auth = getAuth(app);
 const db = getFirestore(app);
 const view = document.getElementById('view');
+let T_PHOTO = null;
 const tabsEl = document.getElementById('tabs');
 
 const STAGES = ['ابتدائي', 'إعدادي', 'ثانوي'];
@@ -74,6 +75,42 @@ onAuthStateChanged(auth, async (u) => {
   document.getElementById('role-tag').textContent = ME.role === 'admin' ? 'إدارة المنصة' : 'مدرس';
   buildTabs();
 });
+
+function photoPickerHTML(prefix, label, current) {
+  return '<div class="field"><label>' + label + '</label>' +
+    '<div class="coverpick">' +
+      '<div class="prev" id="' + prefix + '-prev">' + (current ? '<img alt="" src="' + current + '">' : 'مفيش صورة') + '</div>' +
+      '<label class="filebtn">اختار صورة من الموبايل<input id="' + prefix + '-file" type="file" accept="image/*"></label>' +
+      '<button type="button" class="btn btn-ghost btn-sm" id="' + prefix + '-remove">شيل الصورة</button>' +
+    '</div>' +
+    '<div class="small muted" id="' + prefix + '-msg">الصورة بتتصغر تلقائيًا على جهازك قبل الحفظ.</div>' +
+  '</div>';
+}
+
+function bindPhotoPicker(prefix, initial) {
+  const state = { data: initial || null, remove: false };
+  const file = document.getElementById(prefix + '-file');
+  const prev = document.getElementById(prefix + '-prev');
+  const msg = document.getElementById(prefix + '-msg');
+  const rm = document.getElementById(prefix + '-remove');
+  function paint(src) { if (prev) prev.innerHTML = src ? '<img alt="" src="' + src + '">' : 'مفيش صورة'; }
+  if (!file) return state;
+  file.addEventListener('change', () => {
+    const f = file.files && file.files[0];
+    if (!f) return;
+    msg.textContent = 'بيتم تجهيز الصورة...';
+    compressImage(f, 900).then(out => {
+      state.data = out.data; state.remove = false; paint(out.data);
+      msg.textContent = 'الصورة جاهزة (' + Math.round(out.bytes / 1024) + ' كيلوبايت) — هتتحفظ مع البيانات.';
+    }).catch(e => { msg.textContent = e.message; });
+  });
+  if (rm) rm.addEventListener('click', () => {
+    state.data = null; state.remove = true; paint('');
+    msg.textContent = 'هتتشال الصورة مع الحفظ.';
+  });
+  state.paint = paint;
+  return state;
+}
 
 function buildTabs() {
   const tabs = ME.role === 'admin'
@@ -222,8 +259,8 @@ async function viewTeachers() {
         '<div class="row"><div class="field"><label>اسم المدرس</label><input id="t-name" required placeholder="مستر محمد علي"></div>' +
         '<div class="field"><label>المادة</label><input id="t-subject" placeholder="رياضيات"></div></div>' +
         '<div class="field"><label>نبذة قصيرة (تظهر تحت الكورس)</label><textarea id="t-bio" placeholder="مدرس أول رياضيات، خبرة ١٢ سنة..."></textarea></div>' +
-        '<div class="row"><div class="field"><label>رابط صورة المدرس (اختياري)</label><input id="t-photo" dir="ltr" placeholder="https://..."></div>' +
-        '<div class="field"><label>واتساب (اختياري)</label><input id="t-wa" dir="ltr" placeholder="01xxxxxxxxx"></div></div>' +
+        photoPickerHTML('t-photo', 'صورة المدرس (اختياري)', null) +
+        '<div class="field"><label>واتساب (اختياري)</label><input id="t-wa" dir="ltr" placeholder="01xxxxxxxxx"></div>' +
         '<div id="tmsg"></div>' +
         '<button class="btn btn-primary" type="submit">حفظ المدرس</button>' +
       '</form></section>' +
@@ -232,6 +269,7 @@ async function viewTeachers() {
         : '<div class="empty" style="margin-top:12px">مفيش مدرسين مضافين لسه.</div>') +
     '</section>';
 
+  T_PHOTO = bindPhotoPicker('t-photo', null);
   view.querySelectorAll('[data-edit]').forEach(b => b.addEventListener('click', () => {
     const t = TEACHERS.find(x => x.id === b.dataset.edit);
     document.getElementById('ftitle').textContent = 'تعديل: ' + t.name;
@@ -239,7 +277,7 @@ async function viewTeachers() {
     document.getElementById('t-name').value = t.name || '';
     document.getElementById('t-subject').value = t.subject || '';
     document.getElementById('t-bio').value = t.bio || '';
-    document.getElementById('t-photo').value = t.photo || '';
+    T_PHOTO.data = t.photo || null; T_PHOTO.remove = false; T_PHOTO.paint(t.photo || '');
     document.getElementById('t-wa').value = t.whatsapp || '';
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }));
@@ -251,7 +289,7 @@ async function viewTeachers() {
       name: document.getElementById('t-name').value.trim(),
       subject: document.getElementById('t-subject').value.trim(),
       bio: document.getElementById('t-bio').value.trim(),
-      photo: document.getElementById('t-photo').value.trim(),
+      photo: T_PHOTO.remove ? '' : (T_PHOTO.data || ''),
       whatsapp: document.getElementById('t-wa').value.trim()
     };
     if (!data.name) { document.getElementById('tmsg').innerHTML = note('اكتب اسم المدرس'); return; }
@@ -561,11 +599,12 @@ async function viewProfile() {
       '<div class="row"><div class="field"><label>الاسم</label><input id="p-name" value="' + esc(t.name || ME.name) + '" required></div>' +
       '<div class="field"><label>المادة</label><input id="p-subject" value="' + esc(t.subject || '') + '"></div></div>' +
       '<div class="field"><label>نبذة قصيرة</label><textarea id="p-bio">' + esc(t.bio || '') + '</textarea></div>' +
-      '<div class="row"><div class="field"><label>رابط الصورة</label><input id="p-photo" dir="ltr" value="' + esc(t.photo || '') + '"></div>' +
-      '<div class="field"><label>واتساب</label><input id="p-wa" dir="ltr" value="' + esc(t.whatsapp || '') + '"></div></div>' +
+      photoPickerHTML('p-photo', 'صورتي', t.photo || null) +
+      '<div class="field"><label>واتساب</label><input id="p-wa" dir="ltr" value="' + esc(t.whatsapp || '') + '"></div>' +
       '<div id="pmsg"></div>' +
       '<button class="btn btn-primary" type="submit">حفظ</button>' +
     '</form></section>';
+  const P_PHOTO = bindPhotoPicker('p-photo', t.photo || null);
   document.getElementById('pform').addEventListener('submit', async (e) => {
     e.preventDefault();
     try {
@@ -573,7 +612,7 @@ async function viewProfile() {
         name: document.getElementById('p-name').value.trim(),
         subject: document.getElementById('p-subject').value.trim(),
         bio: document.getElementById('p-bio').value.trim(),
-        photo: document.getElementById('p-photo').value.trim(),
+        photo: P_PHOTO.remove ? '' : (P_PHOTO.data || ''),
         whatsapp: document.getElementById('p-wa').value.trim(),
         ownerUid: ME.uid
       }, { merge: true });
