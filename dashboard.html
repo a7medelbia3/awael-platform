@@ -200,6 +200,7 @@ function parseLessons(txt) {
 }
 
 let PENDING_COVER = null;
+let DELETE_COVER = false;
 
 function setCoverPreview(src) {
   const box = document.getElementById('c-prev');
@@ -249,7 +250,7 @@ function bindCourseForm(onSaved) {
     });
   }
   const rm = document.getElementById('c-remove');
-  if (rm) rm.addEventListener('click', () => { PENDING_COVER = null; setCoverPreview(''); document.getElementById('c-upmsg').textContent = 'اتشالت — هتتحفظ من غير غلاف.'; });
+  if (rm) rm.addEventListener('click', () => { PENDING_COVER = null; DELETE_COVER = true; setCoverPreview(''); document.getElementById('c-upmsg').textContent = 'هيتشال الغلاف مع الحفظ.'; });
 
   const sel = document.getElementById('c-teacher');
   if (sel) sel.addEventListener('change', () => {
@@ -288,6 +289,10 @@ function bindCourseForm(onSaved) {
         data.createdAt = serverTimestamp();
         courseRef = await addDoc(collection(db, 'courses'), data);
       }
+      if (DELETE_COVER && !PENDING_COVER) {
+        try { await deleteDoc(doc(db, 'covers', courseRef.id)); } catch (e) {}
+        DELETE_COVER = false;
+      }
       if (PENDING_COVER) {
         document.getElementById('cmsg').innerHTML = note('بيتم رفع صورة الغلاف...', 'ok');
         await setDoc(doc(db, 'covers', courseRef.id), {
@@ -295,6 +300,7 @@ function bindCourseForm(onSaved) {
           bytes: PENDING_COVER.bytes, updatedAt: serverTimestamp()
         });
         PENDING_COVER = null;
+        DELETE_COVER = false;
       }
       toast('تم حفظ الكورس'); onSaved();
     } catch (err) { document.getElementById('cmsg').innerHTML = note('تعذر الحفظ: ' + err.code); }
@@ -326,6 +332,7 @@ function bindCourseEdit(list) {
     document.getElementById('c-status').value = c.status || 'published';
     setCoverPreview(c.cover || '');
     PENDING_COVER = null;
+    DELETE_COVER = false;
     if (!c.cover) {
       getDoc(doc(db, 'covers', c.id)).then((sn) => {
         if (sn.exists() && sn.data().data) setCoverPreview(sn.data().data);
