@@ -45,6 +45,46 @@
 <script src="ui.js"></script>
 <script>
 (function () {
+  function lessonHtml(l, i, unlocked) {
+    var label = UI.esc(l.t || ('درس ' + (i + 1)));
+    var num = '<span class="n">' + (i + 1) + '</span>';
+    if (!unlocked) {
+      return '<li class="lesson"><div class="lrow">' + num + '<span style="flex:1">' + label + '</span><span class="small muted">مقفول</span></div></li>';
+    }
+    var head = '<div class="lrow">' + num + '<span style="flex:1">' + label + '</span>' +
+      (l.u ? '<a class="small muted" href="' + UI.esc(l.u) + '" target="_blank" rel="noopener">فتح في تاب جديد</a>' : '') + '</div>';
+    if (!l.u) return '<li class="lesson">' + head + '</li>';
+    var v = AW.videoInfo(l.u);
+    if (!v || v.type === 'link') {
+      return '<li class="lesson">' + head +
+        '<div class="vmsg err">الرابط ده مش رابط يوتيوب أو جوجل درايف. الصيغ المدعومة: youtube.com/watch?v=… · youtu.be/… · youtube.com/shorts/… · drive.google.com/file/d/…</div></li>';
+    }
+    if (v.type === 'youtube') {
+      return '<li class="lesson" data-yt="' + UI.esc(v.id) + '">' + head +
+        '<div class="video"><iframe src="https://www.youtube.com/embed/' + encodeURIComponent(v.id) + '" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy"></iframe></div>' +
+        '<div class="vmsg err hide ytwarn">الفيديو ده مش ظاهر — غالباً الرابط غلط أو الفيديو خاص/محذوف.</div></li>';
+    }
+    return '<li class="lesson">' + head +
+      '<div class="video"><iframe src="https://drive.google.com/file/d/' + encodeURIComponent(v.id) + '/preview" allow="autoplay" allowfullscreen loading="lazy"></iframe></div>' +
+      '<div class="vmsg hint">لو الفيديو مش ظاهر جوه الإطار، اتأكد إن المشاركة في درايف على «أي شخص معه الرابط».</div></li>';
+  }
+
+  function checkYoutube() {
+    lessons.querySelectorAll('[data-yt]').forEach(function (li) {
+      var vid = li.getAttribute('data-yt');
+      fetch('https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent('https://www.youtube.com/watch?v=' + vid))
+        .then(function (r) {
+          if (r.status === 404 || r.status === 401 || r.status === 403) throw new Error('private');
+        })
+        .catch(function (e) {
+          if (e && e.message === 'private') {
+            var w = li.querySelector('.ytwarn'); if (w) w.classList.remove('hide');
+            var f = li.querySelector('iframe'); if (f) f.remove();
+          }
+        });
+    });
+  }
+
   var id = UI.qs('id');
   var main = document.getElementById('main');
   var side = document.getElementById('side');
@@ -56,12 +96,13 @@
     document.title = c.title + ' — منصة الأوائل';
     document.getElementById('crumb-name').textContent = c.title;
     main.innerHTML = '' +
-      '<div class="cover" style="border-radius:12px;margin-bottom:16px">' +
-        (c.cover ? '<img src="' + UI.esc(c.cover) + '" alt="">' : '<div class="cover-fallback" style="position:absolute;inset:0;display:grid;place-items:center">' + UI.esc(UI.initial(c.title)) + '</div>') +
+      '<div class="cover" id="c-cover"' + (c.cover ? '' : ' data-cover="' + UI.esc(c.id) + '"') + ' style="border-radius:12px;margin-bottom:16px">' +
+        UI.coverInner(c, {}) +
         (c.stage ? '<span class="stage-tag">' + UI.esc(c.stage) + (c.grade ? ' · ' + UI.esc(c.grade) : '') + '</span>' : '') +
       '</div>' +
       '<h1>' + UI.esc(c.title) + '</h1>' +
       '<p style="margin-top:10px;color:var(--ink-soft)">' + UI.esc(c.desc || '') + '</p>';
+    UI.loadCovers(main);
     return AW.getDoc('teachers', c.teacherId || '').then(function (t) { return { c: c, t: t }; });
   }).then(function (r) {
     if (!r) return;
@@ -84,17 +125,11 @@
     if (!items.length) {
       lessons.innerHTML = '<div class="locked">المدرس لسه مضافش محتوى للكورس.</div>';
     } else if (unlocked) {
-      lessons.innerHTML = '<ul class="list">' + items.map(function (l, i) {
-        var label = UI.esc(l.t || ('درس ' + (i + 1)));
-        return '<li class="lesson"><span class="n">' + (i + 1) + '</span>' +
-          (l.u ? '<a href="' + UI.esc(l.u) + '" target="_blank" rel="noopener" style="flex:1">' + label + '</a><span class="small muted">فتح</span>'
-                : '<span style="flex:1">' + label + '</span>') + '</li>';
-      }).join('') + '</ul>';
+      lessons.innerHTML = '<ul class="list">' + items.map(function (l, i) { return lessonHtml(l, i, true); }).join('') + '</ul>';
+      checkYoutube();
     } else {
       lessons.innerHTML = '<div class="locked">المحتوى ده بيتفتح بعد تفعيل كود الاشتراك. عدد الدروس: ' + items.length + '</div>' +
-        '<ul class="list" style="margin-top:10px;opacity:.65">' + items.map(function (l, i) {
-          return '<li class="lesson"><span class="n">' + (i + 1) + '</span><span style="flex:1">' + UI.esc(l.t || ('درس ' + (i + 1))) + '</span><span class="small muted">مقفول</span></li>';
-        }).join('') + '</ul>';
+        '<ul class="list" style="margin-top:10px;opacity:.65">' + items.map(function (l, i) { return lessonHtml(l, i, false); }).join('') + '</ul>';
     }
 
     var btn = document.getElementById('redeem');
