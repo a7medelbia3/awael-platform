@@ -141,3 +141,19 @@ input,select,textarea{font-family:inherit;font-size:1rem}
 .tcard .tavatar{width:44px;height:44px;font-size:1.15rem}
 .tcard b{font-family:var(--font-head);font-size:1rem;display:block}
 .tcard span{font-size:.82rem;color:var(--muted)}
+
+/* ---------- cover picker (dashboard) ---------- */
+.coverpick{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.coverpick .prev{width:120px;height:68px;border-radius:10px;border:1px dashed var(--line);background:#f4f2ea;display:grid;place-items:center;overflow:hidden;font-size:.75rem;color:var(--muted)}
+.coverpick .prev img{width:100%;height:100%;object-fit:cover}
+.filebtn{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:#fff;border-radius:12px;padding:9px 14px;font-weight:600;font-size:.9rem;cursor:pointer}
+.filebtn input{display:none}
+
+/* ---------- video embed ---------- */
+.video{position:relative;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#0f1512;margin-top:10px}
+.video iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.vmsg{font-size:.85rem;border-radius:10px;padding:10px 12px;margin-top:8px}
+.vmsg.err{background:#fbeae8;color:var(--danger)}
+.vmsg.hint{background:var(--sand-soft);color:#6b4d18}
+.lesson{flex-direction:column;align-items:stretch}
+.lesson .lrow{display:flex;align-items:center;gap:10px}
