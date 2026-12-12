@@ -109,6 +109,7 @@
   }).then(function (r) {
     if (!r) return;
     var c = r.c, t = r.t || {};
+    document.body.classList.add('tone-' + UI.toneFor(c.stage || c.subject || ''));
     var unlocked = Number(c.price || 0) === 0;
     side.innerHTML = '' +
       '<div class="price" style="font-size:1.5rem">' + UI.money(c.price) + '</div>' +
