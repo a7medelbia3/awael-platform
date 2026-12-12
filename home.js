@@ -18,6 +18,7 @@
       return;
     }
     grid.innerHTML = list.map(function (c) { return UI.courseCard(c, state.teachers[c.teacherId]); }).join('');
+    UI.loadCovers(grid);
   }
 
   function renderSubjects() {
