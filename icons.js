@@ -78,7 +78,7 @@
     if (/#how/.test(h)) return 'route';
     if (/index/.test(h)) return 'home';
     if (/teacher/.test(h)) return 'users';
-    return '';
+    return byText(a.textContent);
   }
 
   var RULES = [
