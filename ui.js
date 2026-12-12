@@ -34,7 +34,7 @@
           (tname ? '<div class="small muted">' + tname + '</div>' : '') +
           '<p class="card-desc">' + esc(c.desc || '') + '</p>' +
           '<div class="price-row">' +
-            '<div class="price">' + money(c.price) + '</div>' +
+            '<div class="price">' + money(c.price) + (Array.isArray(c.lessons) && c.lessons.length ? ' <small>· ' + c.lessons.length + ' درس</small>' : '') + '</div>' +
             '<a class="btn btn-primary btn-sm" href="course.html?id=' + encodeURIComponent(c.id) + '">التفاصيل</a>' +
           '</div>' +
           (t.name ? '<a class="tbio" href="teacher.html?id=' + encodeURIComponent(t.id) + '">' +
