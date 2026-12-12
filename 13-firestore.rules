@@ -1,0 +1,60 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function myUser() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+    function isAdmin() { return signedIn() && myUser().role == 'admin'; }
+
+    // المدرسون: قراءة عامة (الكتالوج)، والتعديل للأدمن أو صاحب الحساب
+    match /teachers/{id} {
+      allow read: if true;
+      allow create: if isAdmin() ||
+        (signedIn() && request.resource.data.ownerUid == request.auth.uid);
+      allow update: if isAdmin() ||
+        (signedIn() && resource.data.ownerUid == request.auth.uid &&
+         request.resource.data.ownerUid == resource.data.ownerUid);
+      allow delete: if isAdmin();
+    }
+
+    // الكورسات: المنشور للجميع، والباقي للأدمن أو صاحبه
+    match /courses/{id} {
+      allow get: if resource.data.status == 'published' || isAdmin() ||
+        (signedIn() && resource.data.ownerUid == request.auth.uid);
+      allow list: if isAdmin() || resource.data.status == 'published';
+      allow create: if isAdmin() ||
+        (signedIn() && request.resource.data.ownerUid == request.auth.uid);
+      allow update: if isAdmin() ||
+        (signedIn() && resource.data.ownerUid == request.auth.uid &&
+         request.resource.data.ownerUid == resource.data.ownerUid);
+      allow delete: if isAdmin() ||
+        (signedIn() && resource.data.ownerUid == request.auth.uid);
+    }
+
+    // الأكواد: الأدمن بس اللي بيقرأ القائمة ويولّد، والطالب بيقرأ كود واحد بمعرفته ويحوّله لمستخدم
+    match /codes/{code} {
+      allow get: if true;
+      allow list: if isAdmin();
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin() || (
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['used', 'usedAt']) &&
+        request.resource.data.used == true &&
+        resource.data.used == false
+      );
+    }
+
+    // المستخدمون: كل واحد بيقرأ نفسه، والأدمن بيشوف الكل
+    match /users/{uid} {
+      allow get: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+      allow create: if signedIn() && request.auth.uid == uid &&
+        request.resource.data.role == 'teacher';
+      allow update: if isAdmin() ||
+        (signedIn() && request.auth.uid == uid &&
+         request.resource.data.role == resource.data.role);
+      allow delete: if isAdmin();
+    }
+  }
+}

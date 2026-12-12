@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>منصة الأوائل — منصة تعليمية لكل المراحل</title>
+<meta name="description" content="منصة الأوائل: كورسات لمعلمين في كل المراحل الدراسية. اختار مرحلتك، شوف الكورسات، واشترك بالكود.">
+<meta name="theme-color" content="#12463a">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600&family=Zain:wght@700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="site-head">
+  <div class="wrap head-in">
+    <a class="brand" href="index.html"><span class="brand-mark">أ</span> منصة الأوائل</a>
+    <nav class="head-nav">
+      <a href="login.html">دخول المدرسين</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <span class="kicker">كل المراحل في مكان واحد</span>
+    <h1>كورسات المعلمين، مرتبة على مراحل الدراسة</h1>
+    <p>اختار المرحلة، افتح كورس المدرس اللي تحبه، واشترك بكود اشتراك. المنصة بتجمع معلمين من كل المواد.</p>
+  </section>
+
+  <div class="stages" role="tablist" aria-label="المراحل">
+    <button class="stage-btn" role="tab" data-stage="" aria-selected="true">كل المراحل</button>
+    <button class="stage-btn" role="tab" data-stage="ابتدائي" aria-selected="false">ابتدائي</button>
+    <button class="stage-btn" role="tab" data-stage="إعدادي" aria-selected="false">إعدادي</button>
+    <button class="stage-btn" role="tab" data-stage="ثانوي" aria-selected="false">ثانوي</button>
+  </div>
+
+  <div class="stages hide" id="subjects" aria-label="المواد"></div>
+
+  <div class="grid" id="grid" aria-live="polite"></div>
+
+  <section id="teachers-sec" class="hide" style="padding-bottom:44px">
+    <h2>المدرسون على المنصة</h2>
+    <p class="small muted" style="margin-top:4px">كل مدرس عنده صفحة فيها كورساته ومراحله.</p>
+    <div class="tgrid" id="tgrid"></div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap">منصة الأوائل — منصة تعليمية لمعلمين في كل المراحل.</div>
+</footer>
+
+<script src="config.js"></script>
+<script src="data.js"></script>
+<script src="ui.js"></script>
+<script src="home.js"></script>
+</body>
+</html>
