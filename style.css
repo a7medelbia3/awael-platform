@@ -300,14 +300,12 @@ input,select,textarea{font-family:inherit;font-size:1rem}
 .card .btn-primary{background:var(--tone,var(--brand))}
 .card .btn-primary:hover{filter:brightness(.92)}
 @media(hover:hover){.card:hover{border-color:var(--tone,var(--line))}}
-.stage-btn{--tone:var(--brand)}
 .stage-btn[aria-selected="true"]{background:var(--tone,var(--brand));border-color:var(--tone,var(--brand));color:#fff}
 .stage-btn .ic{color:var(--tone,var(--brand));opacity:.9}
 .stage-btn[aria-selected="true"] .ic{color:#fff}
 .stage-btn .chip-dot{width:7px;height:7px;border-radius:50%;background:var(--tone,var(--brand));flex:0 0 auto}
 .sec-head.tone-teal h2 .ic,.sec-head.tone-gold h2 .ic,.sec-head.tone-indigo h2 .ic,.sec-head.tone-red h2 .ic{color:var(--tone)}
 .sec-head.tone-teal::before,.sec-head.tone-gold::before,.sec-head.tone-indigo::before,.sec-head.tone-red::before{background:var(--tone,var(--sand))}
-.tcard{--tone:var(--brand)}
 .tcard b{color:inherit}
 .tcard .small.muted .ic{color:var(--tone)}
 .tcard::after{content:"";position:absolute;inset-inline-start:0;top:12px;bottom:12px;width:3px;border-radius:3px;background:var(--tone);opacity:.8}
