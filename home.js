@@ -162,19 +162,19 @@
     if (!AW.getBanner) return;
     AW.getBanner('hero').then(function (b) {
       var box = document.querySelector('.banner-in');
-      if (b && b.data && box) {
-        box.style.backgroundImage = 'url(' + b.data + ')';
+      if (b && box) {
+        box.style.backgroundImage = 'url(' + b + ')';
         box.classList.add('has-img');
       }
     });
     [['stages', '#courses'], ['how', '#how'], ['teachers', '#teachers-sec']].forEach(function (pair) {
       AW.getBanner(pair[0]).then(function (b) {
-        if (!b || !b.data) return;
+        if (!b) return;
         var sec = document.querySelector(pair[1]);
         if (!sec) return;
         var band = document.createElement('div');
         band.className = 'sec-band';
-        band.innerHTML = '<img alt="" src="' + b.data + '">';
+        band.innerHTML = '<img alt="" src="' + b + '">';
         sec.insertBefore(band, sec.firstChild);
       });
     });
