@@ -61,6 +61,7 @@
       (t.whatsapp ? '<p class="small" style="margin-top:10px">واتساب: <span class="code">' + UI.esc(t.whatsapp) + '</span></p>' : '');
     if (!mine.length) { grid.innerHTML = '<div class="empty" style="grid-column:1/-1">مفيش كورسات منشورة للمدرس ده لسه.</div>'; return; }
     grid.innerHTML = mine.map(function (c) { return UI.courseCard(c, t); }).join('');
+    UI.loadCovers(grid);
   }).catch(function (e) {
     panel.innerHTML = '<div class="empty">تعذر تحميل بيانات المدرس.<br><span class="small">' + UI.esc(e.message) + '</span></div>';
   });
