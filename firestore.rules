@@ -82,6 +82,17 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    // محتوى الدروس (روابط الفيديو): للأدمن، أو صاحب الكورس، أو طالب مشترك فعلاً
+    match /lessons/{courseId} {
+      allow read: if isAdmin() ||
+        (signedIn() && exists(/databases/$(database)/documents/courses/$(courseId)) &&
+         get(/databases/$(database)/documents/courses/$(courseId)).data.ownerUid == request.auth.uid) ||
+        (signedIn() && exists(/databases/$(database)/documents/enrollments/$(request.auth.uid + '_' + courseId)));
+      allow write: if isAdmin() ||
+        (signedIn() && exists(/databases/$(database)/documents/courses/$(courseId)) &&
+         get(/databases/$(database)/documents/courses/$(courseId)).data.ownerUid == request.auth.uid);
+    }
+
     // المستخدمون: كل واحد بيقرأ نفسه، والأدمن بيشوف الكل
     match /users/{uid} {
       allow get: if signedIn() && (request.auth.uid == uid || isAdmin());
