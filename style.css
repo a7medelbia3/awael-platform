@@ -127,6 +127,7 @@ input,select,textarea{font-family:inherit;font-size:1rem}
 .code{font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em;direction:ltr;display:inline-block}
 
 /* misc */
+.empty-art{display:block;width:min(240px,70%);height:auto;margin:0 auto 12px;opacity:.9}
 .empty{text-align:center;color:var(--muted);padding:36px 16px;border:1px dashed var(--line);border-radius:var(--radius);background:#fff}
 .skeleton{background:linear-gradient(90deg,#eeece5,#f6f5ef,#eeece5);background-size:200% 100%;animation:sk 1.2s infinite;border-radius:10px;height:120px}
 @keyframes sk{0%{background-position:200% 0}100%{background-position:-200% 0}}
