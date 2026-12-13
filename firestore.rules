@@ -71,8 +71,8 @@ service cloud.firestore {
           (request.resource.data.code == 'free'
             && get(/databases/$(database)/documents/courses/$(request.resource.data.courseId)).data.price == 0)
           || (request.resource.data.code != 'free'
-            && get(/databases/$(database)/documents/codes/$(request.resource.data.code)).data.used == true
-            && get(/databases/$(database)/documents/codes/$(request.resource.data.code)).data.usedBy == request.auth.uid
+            && (get(/databases/$(database)/documents/codes/$(request.resource.data.code)).data.usedBy == request.auth.uid
+              || get(/databases/$(database)/documents/codes/$(request.resource.data.code)).data.used == false)
             && get(/databases/$(database)/documents/codes/$(request.resource.data.code)).data.courseId == request.resource.data.courseId)
         );
       allow delete: if isAdmin();
