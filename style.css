@@ -284,7 +284,7 @@ input,select,textarea{font-family:inherit;font-size:1rem}
   .head-nav .ic{width:20px;height:20px;color:var(--brand-2);opacity:.9}
   #who{display:block;order:-1;padding:6px 12px 10px;margin-bottom:4px;border-bottom:1px solid var(--line);font-size:.8rem}
   .dash-tabs{flex-wrap:wrap;overflow:visible;gap:8px;padding:10px 0 2px}
-  .dash-tab{flex:1 1 auto;justify-content:center;min-height:44px;padding:10px 12px;font-size:.9rem}
+  .dash-tab{flex:1 1 auto;min-width:0;justify-content:center;min-height:44px;padding:10px 8px;font-size:.85rem;white-space:normal;text-align:center}
 }
 
 /* ===== البانرات ===== */
