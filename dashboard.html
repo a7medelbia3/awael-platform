@@ -295,8 +295,8 @@ async function viewTeachers() {
     '<td>' + (t.ownerUid ? '<span class="tag free">عنده حساب</span>' : '<span class="tag">بدون حساب</span>') + '</td>' +
     '<td class="small muted">' + esc((t.bio || '').slice(0, 40)) + '</td>' +
     '<td>' + (COURSES.some(c => c.teacherId === t.id && c.status === 'published')
-      ? '<span class="tag free">ظاهر للطلبة</span>'
-      : '<span class="tag red">مخفي — مفيش كورس منشور</span>') + '</td>' +
+      ? '<span class="tag free">ظاهر · عنده كورس منشور</span>'
+      : '<span class="tag">ظاهر · من غير كورسات منشورة</span>') + '</td>' +
     '<td><button class="btn btn-ghost btn-sm" data-edit="' + t.id + '">تعديل</button></td></tr>').join('');
   view.innerHTML =
     '<section class="panel"><h2 id="ftitle">إضافة مدرس</h2>' +
@@ -311,7 +311,7 @@ async function viewTeachers() {
         '<button class="btn btn-primary" type="submit">حفظ المدرس</button>' +
       '</form></section>' +
     '<section class="panel" style="margin-top:16px"><h2>المدرسون (' + TEACHERS.length + ')</h2>' +
-      '<p class="small muted" style="margin-top:4px">المدرس بيظهر للطلبة على المنصة لما يبقى عنده كورس منشور واحد على الأقل.</p>' +
+      '<p class="small muted" style="margin-top:4px">المدرس بيظهر على المنصة بمجرد إضافته. اللي بيخفى هو الكورس المسودة، مش المدرس.</p>' +
       (TEACHERS.length ? '<div style="overflow-x:auto;margin-top:12px"><table class="table"><thead><tr><th>الاسم</th><th>المادة</th><th>الحساب</th><th>نبذة</th><th>الظهور</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>'
         : '<div class="empty" style="margin-top:12px">مفيش مدرسين مضافين لسه.</div>') +
     '</section>';
@@ -465,7 +465,7 @@ function bindCourseForm(onSaved) {
       price: Number(document.getElementById('c-price').value || 0),
       cover: '',
       status: document.getElementById('c-status').value,
-      lessons: parseLessons(document.getElementById('c-lessons').value)
+      lessonCount: parseLessons(document.getElementById('c-lessons').value).length
     };
     if (!data.title) { document.getElementById('cmsg').innerHTML = note('اكتب عنوان الكورس'); return; }
     try {
@@ -478,6 +478,8 @@ function bindCourseForm(onSaved) {
         data.createdAt = serverTimestamp();
         courseRef = await addDoc(collection(db, 'courses'), data);
       }
+      const LESSON_ITEMS = parseLessons(document.getElementById('c-lessons').value);
+      await setDoc(doc(db, 'lessons', courseRef.id), { items: LESSON_ITEMS, updatedAt: serverTimestamp() });
       if (DELETE_COVER && !PENDING_COVER) {
         try { await deleteDoc(doc(db, 'covers', courseRef.id)); } catch (e) {}
         DELETE_COVER = false;
@@ -534,6 +536,11 @@ function bindCourseEdit(list) {
       }).catch(() => {});
     }
     document.getElementById('c-lessons').value = (c.lessons || []).map(l => (l.t || '') + (l.u ? ' | ' + l.u : '')).join('\n');
+    getDoc(doc(db, 'lessons', c.id)).then(sn => {
+      if (!sn.exists()) return;
+      const items = sn.data().items || [];
+      document.getElementById('c-lessons').value = items.map(l => (l.t || '') + (l.u ? ' | ' + l.u : '')).join('\n');
+    }).catch(() => {});
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }));
 }
