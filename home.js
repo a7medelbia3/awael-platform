@@ -59,7 +59,7 @@
   function render() {
     var list = filtered();
     if (!list.length) {
-      grid.innerHTML = '<div class="empty" style="grid-column:1/-1">مفيش كورسات في الاختيار ده لسه.</div>';
+      grid.innerHTML = '<div class="empty" style="grid-column:1/-1"><img class="empty-art" src="brand/empty.svg" alt="" aria-hidden="true">مفيش كورسات في الاختيار ده لسه.</div>';
       return;
     }
     grid.innerHTML = list.map(function (c, i) {
@@ -135,7 +135,7 @@
         renderAll(); renderTeachers(); observeReveals();
       })
       .catch(function (e) {
-        grid.innerHTML = '<div class="empty" style="grid-column:1/-1">تعذر تحميل الكورسات. جرّب تحديث الصفحة.<br><span class="small">' + UI.esc(e.message) + '</span></div>';
+        grid.innerHTML = '<div class="empty" style="grid-column:1/-1"><img class="empty-art" src="brand/empty.svg" alt="" aria-hidden="true">تعذر تحميل الكورسات. جرّب تحديث الصفحة.<br><span class="small">' + UI.esc(e.message) + '</span></div>';
       });
   }
 
