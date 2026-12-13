@@ -149,6 +149,34 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
 
+  /* ===== زر القائمة على الموبايل ===== */
+  function buildMenu() {
+    var head = document.querySelector('.head-in');
+    var nav = document.querySelector('.head-nav');
+    if (!head || !nav || head.querySelector('.menu-btn')) return;
+    if (!nav.id) nav.id = 'mnav';
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'menu-btn';
+    btn.setAttribute('aria-controls', nav.id);
+    btn.setAttribute('aria-expanded', 'false');
+    btn.setAttribute('aria-label', 'القائمة');
+    btn.setAttribute('data-ic', '1');
+    btn.innerHTML = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16"/><path d="M4 12h16"/><path d="M4 17h16"/></svg>';
+    head.appendChild(btn);
+    function setOpen(open) {
+      nav.classList.toggle('open', open);
+      btn.classList.toggle('is-open', open);
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+    btn.addEventListener('click', function (e) { e.stopPropagation(); setOpen(!nav.classList.contains('open')); });
+    nav.addEventListener('click', function (e) { if (e.target.closest('a,button')) setOpen(false); });
+    document.addEventListener('click', function (e) { if (!nav.contains(e.target) && !btn.contains(e.target)) setOpen(false); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setOpen(false); });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', buildMenu);
+  else buildMenu();
+
   var pending = false;
   if (window.MutationObserver) {
     new MutationObserver(function () {
