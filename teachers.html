@@ -64,6 +64,10 @@
       var st = stagesOf(mine);
       return UI.teacherCard(t, { stages: st, count: mine.length });
     }).join('');
+    Array.prototype.forEach.call(grid.querySelectorAll('.reveal'), function (el, i) {
+      el.style.transitionDelay = Math.min(i * 60, 300) + 'ms';
+      setTimeout(function () { el.classList.add('in'); }, 20);
+    });
   }
 
   function filtered() {
