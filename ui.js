@@ -93,5 +93,24 @@
     });
   }
 
-  window.UI = { esc: esc, toneFor: toneFor, money: money, initial: initial, qs: qs, courseCard: courseCard, toast: toast, loadCovers: loadCovers, coverInner: coverInner };
+
+  function teacherCard(t, opts) {
+    opts = opts || {};
+    var stages = opts.stages || [];
+    var roleBits = [t.subject, stages.join(' / ')].filter(Boolean);
+    var role = roleBits.join(' · ');
+    if (opts.count) role += (role ? ' · ' : '') + (opts.count === 1 ? 'كورس واحد' : opts.count + ' كورسات');
+    var href = 'teacher.html?id=' + encodeURIComponent(t.id);
+    var photo = t.photo ? '<img src="' + esc(t.photo) + '" alt="" loading="lazy">' : '<span class="silh" role="img" aria-label="صورة المدرس"></span>';
+    return '<article class="tcard reveal">' +
+      '<a class="tphoto" href="' + href + '" aria-label="صفحة ' + esc(t.name) + '">' + photo + '</a>' +
+      '<div class="tbody">' +
+        '<h3><a href="' + href + '">' + esc(t.name) + '</a></h3>' +
+        (role ? '<p class="trole">' + esc(role) + '</p>' : '') +
+        (t.bio ? '<p class="tbio2">' + esc(t.bio) + '</p>' : '') +
+        '<a class="go" href="' + href + '">صفحة المدرس ←</a>' +
+      '</div></article>';
+  }
+
+  window.UI = { esc: esc, toneFor: toneFor, money: money, initial: initial, qs: qs, courseCard: courseCard, teacherCard: teacherCard, toast: toast, loadCovers: loadCovers, coverInner: coverInner };
 })();

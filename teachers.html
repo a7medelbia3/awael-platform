@@ -62,12 +62,7 @@
     grid.innerHTML = list.map(function (t) {
       var mine = all.courses.filter(function (c) { return c.teacherId === t.id; });
       var st = stagesOf(mine);
-      return '<a class="tcard" href="teacher.html?id=' + encodeURIComponent(t.id) + '">' +
-        '<span class="tavatar">' + (t.photo ? '<img src="' + UI.esc(t.photo) + '" alt="">' : UI.esc(UI.initial(t.name))) + '</span>' +
-        '<span style="flex:1;min-width:0"><b>' + UI.esc(t.name) + '</b>' +
-          '<span>' + UI.esc(t.subject || 'مدرس') + ' · ' + (mine.length ? mine.length + ' كورس' : 'لسه مفيش كورسات منشورة') +
-          (st.length ? ' · ' + UI.esc(st.join(' / ')) : '') + '</span></span>' +
-        '<span class="small muted">‹</span></a>';
+      return UI.teacherCard(t, { stages: st, count: mine.length });
     }).join('');
   }
 

@@ -75,11 +75,10 @@
     if (!list.length) { tSec.classList.add('hide'); return; }
     tSec.classList.remove('hide');
     tGrid.innerHTML = list.map(function (t) {
-      var n = state.courses.filter(function (c) { return c.teacherId === t.id; }).length;
-      return '<a class="tcard reveal tone-' + UI.toneFor(t.subject) + '" href="teacher.html?id=' + encodeURIComponent(t.id) + '">' +
-        '<span class="tavatar">' + (t.photo ? '<img src="' + UI.esc(t.photo) + '" alt="">' : UI.esc(UI.initial(t.name))) + '</span>' +
-        '<span style="flex:1;min-width:0"><b>' + UI.esc(t.name) + '</b><span>' + UI.esc(t.subject || '') + ' · ' + (n ? n + ' كورس' : 'لسه مفيش كورسات') + '</span></span>' +
-        '<span class="small muted">‹</span></a>';
+      var mine = state.courses.filter(function (c) { return c.teacherId === t.id; });
+      var stages = {};
+      mine.forEach(function (c) { if (c.stage) stages[c.stage] = true; });
+      return UI.teacherCard(t, { stages: Object.keys(stages), count: mine.length });
     }).join('');
     observeReveals();
   }

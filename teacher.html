@@ -53,17 +53,15 @@
     var mine = res[1].filter(function (c) { return c.teacherId === id; });
     mine.forEach(function (c) { if (c.stage) stages[c.stage] = true; });
     panel.innerHTML = '' +
-      '<div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">' +
-        '<div class="tavatar" style="width:64px;height:64px;font-size:1.6rem">' +
-          (t.photo ? '<img src="' + UI.esc(t.photo) + '" alt="">' : UI.esc(UI.initial(t.name))) +
-        '</div>' +
-        '<div>' +
+      '<div class="tprofile">' +
+        '<div class="tphoto">' + (t.photo ? '<img src="' + UI.esc(t.photo) + '" alt="">' : '<span class="silh" role="img" aria-label="صورة المدرس"></span>') + '</div>' +
+        '<div style="min-width:0;flex:1">' +
           '<h1 style="font-size:1.4rem">' + UI.esc(t.name) + '</h1>' +
-          '<div class="small muted">' + UI.esc(t.subject || '') + (Object.keys(stages).length ? ' · ' + Object.keys(stages).join(' / ') : '') + '</div>' +
+          '<div class="small muted" style="margin-top:4px">' + UI.esc(t.subject || 'مدرس') + (Object.keys(stages).length ? ' · ' + UI.esc(Object.keys(stages).join(' / ')) : '') + '</div>' +
+          (t.bio ? '<p style="margin-top:10px;color:var(--ink-soft)">' + UI.esc(t.bio) + '</p>' : '') +
+          (t.whatsapp ? '<p class="small" style="margin-top:10px">واتساب: <span class="code">' + UI.esc(t.whatsapp) + '</span></p>' : '') +
         '</div>' +
-      '</div>' +
-      (t.bio ? '<p style="margin-top:14px;color:var(--ink-soft)">' + UI.esc(t.bio) + '</p>' : '') +
-      (t.whatsapp ? '<p class="small" style="margin-top:10px">واتساب: <span class="code">' + UI.esc(t.whatsapp) + '</span></p>' : '');
+      '</div>';
     if (!mine.length) { grid.innerHTML = '<div class="empty" style="grid-column:1/-1">مفيش كورسات منشورة للمدرس ده لسه.</div>'; return; }
     grid.innerHTML = mine.map(function (c) { return UI.courseCard(c, t); }).join('');
     UI.loadCovers(grid);
