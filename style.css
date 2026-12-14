@@ -91,7 +91,7 @@ input,select,textarea{font-family:inherit;font-size:1rem}
 .btn[disabled]{opacity:.55;cursor:not-allowed}
 
 /* detail pages */
-.page{padding:22px 0 48px}
+.page{padding:22px 16px 48px}
 .crumb{font-size:.85rem;color:var(--muted);margin-bottom:14px;display:flex;gap:6px;flex-wrap:wrap}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px}
 .two-col{display:grid;gap:18px;grid-template-columns:1fr}
@@ -335,3 +335,11 @@ input,select,textarea{font-family:inherit;font-size:1rem}
 .ticker-dot{background:var(--c-red);opacity:.85}
 .foot .ic{color:var(--brand-2)}
 .hero .kicker,.note{--tone:var(--sand)}
+
+/* ---------- section banners ---------- */
+.sec-banner{height:104px;border-radius:18px;margin:8px 0 10px;background-repeat:no-repeat;background-size:cover;background-position:center;box-shadow:0 8px 22px rgba(18,70,58,.09)}
+@media(min-width:640px){.sec-banner{height:136px}}
+@media(min-width:860px){.sec-banner{height:168px}}
+.sb-courses{background-image:url(brand/b-courses.svg)}
+.sb-how{background-image:url(brand/b-how.svg)}
+.sb-teachers{background-image:url(brand/b-teachers.svg)}
